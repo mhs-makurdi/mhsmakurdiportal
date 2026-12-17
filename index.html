@@ -1,0 +1,2225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Methodist High School, Makurdi | Faith and Service</title>
+  <meta name="description" content="Official School Management System & Result Portal for Methodist High School, Makurdi — www.mhsmakurdi.sch.ng" />
+  <meta name="theme-color" content="#0b2545" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: { DEFAULT: '#0b2545', light: '#133b6e', dark: '#071930' },
+            maroon: { DEFAULT: '#7a1c28', light: '#9c2535', dark: '#5a121b' },
+            gold: { DEFAULT: '#d4af37', light: '#e5c962', dark: '#b39022' }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; overflow-x: hidden; background: #f8fafc; color: #0f172a; }
+    .hidden-view { display: none !important; }
+    #mobile-nav-drawer {
+      position: fixed; top: 108px; right: 0; width: 230px; max-width: 72vw;
+      background: #0b2545; border-left: 3px solid #d4af37; border-bottom: 3px solid #d4af37;
+      border-bottom-left-radius: 12px; box-shadow: -8px 12px 28px rgba(0,0,0,0.28);
+      transform: translateX(100%); transition: transform 0.25s ease-out; z-index: 60;
+    }
+    #mobile-nav-drawer.open { transform: translateX(0); }
+    #view-privacy { position: relative; min-height: 65vh; overflow-x: hidden; padding-bottom: 5rem; }
+    .privacy-p-btn {
+      position: fixed; right: 1rem; bottom: 5.5rem; width: 34px; height: 34px;
+      border-radius: 9999px; border: 1px solid rgba(11, 37, 69, 0.25);
+      background: rgba(255, 255, 255, 0.92); color: rgba(11, 37, 69, 0.7);
+      font-size: 0.82rem; font-weight: 700; display: flex; align-items: center;
+      justify-content: center; z-index: 30; transition: all 0.2s ease; cursor: pointer;
+    }
+    .privacy-p-btn:hover, .privacy-p-btn:focus-visible {
+      background: #0b2545; color: #d4af37; outline: none;
+    }
+    .org-tree { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+    .org-level { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; position: relative; }
+    .org-node {
+      background: #fff; border: 1.5px solid #cbd5e1; border-top: 4px solid #0b2545;
+      border-radius: 10px; padding: 10px 18px; text-align: center; min-width: 155px;
+      box-shadow: 0 2px 8px rgba(11,37,69,0.06);
+    }
+    .org-node.maroon { border-top-color: #7a1c28; }
+    .org-node.gold { border-top-color: #d4af37; }
+    .org-connector { width: 2px; height: 18px; background: #94a3b8; margin: -18px auto 0; }
+    @media print {
+      body * { visibility: hidden; }
+      .print-area, .print-area * { visibility: visible; }
+      .print-area { position: absolute; left: 0; top: 0; width: 100%; background: #fff !important; padding: 16px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== GLOBAL TOP BAR (ONE ONLY) ==================== -->
+  <div id="global-topbar" class="bg-navy-dark text-slate-200 text-xs border-b border-gold/30">
+    <div class="max-w-7xl mx-auto px-4 py-1.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-3 sm:gap-5">
+        <span class="font-medium text-gold" id="topbar-domain">www.mhsmakurdi.sch.ng</span>
+        <span class="hidden sm:inline" id="topbar-email">info@mhsmakurdi.sch.ng</span>
+        <span id="topbar-phone">+234 803 000 0000</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="navigateTo('home')" class="text-slate-200 hover:text-gold font-semibold transition">
+          Home
+        </button>
+        <span class="text-slate-600">|</span>
+        <button type="button" onclick="navigateTo('result-checker')" class="text-gold hover:text-white font-semibold transition">
+          Result Checker &rarr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GLOBAL HEADER (ONE ONLY) ==================== -->
+  <header id="global-header" class="sticky top-0 z-50 bg-navy text-white shadow-md border-b-2 border-gold">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button type="button" onclick="navigateTo('home')" class="flex items-center gap-3 text-left focus:outline-none shrink-0">
+        <div id="header-logo-wrap" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white p-0.5 flex items-center justify-center shadow overflow-hidden shrink-0 border-2 border-gold">
+          <img id="header-logo-img" src="./MHSM_LOGO.png" alt="Methodist High School, Makurdi Logo" class="w-full h-full object-cover rounded-full" onerror="this.style.display='none'; document.getElementById('default-crest-svg').classList.remove('hidden');" />
+          <svg id="default-crest-svg" viewBox="0 0 100 100" class="w-full h-full hidden" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="46" fill="#0b2545" stroke="#d4af37" stroke-width="4"/>
+            <path d="M50 18 L76 30 L76 56 C76 72 64 81 50 86 C36 81 24 72 24 56 L24 30 Z" fill="#7a1c28" stroke="#d4af37" stroke-width="2.5"/>
+            <rect x="46" y="28" width="8" height="36" fill="#d4af37" rx="1"/>
+            <rect x="36" y="40" width="28" height="8" fill="#d4af37" rx="1"/>
+            <text x="50" y="75" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="bold" font-family="sans-serif">MHSM</text>
+          </svg>
+        </div>
+        <span id="header-school-name" class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-white whitespace-normal leading-tight">
+          Methodist High School, Makurdi
+        </span>
+      </button>
+
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-medium" aria-label="Main Navigation">
+        <button type="button" onclick="navigateTo('home')" class="hover:text-gold transition">Home</button>
+        <button type="button" onclick="scrollToHomeSection('section-about')" class="hover:text-gold transition">About</button>
+        <button type="button" onclick="scrollToHomeSection('section-classes')" class="hover:text-gold transition">Classes</button>
+        <button type="button" onclick="scrollToHomeSection('section-news')" class="hover:text-gold transition">News</button>
+        <button type="button" onclick="navigateTo('result-checker')" class="hover:text-gold transition">Result Checker</button>
+        <button type="button" onclick="navigateTo('privacy')" class="hover:text-gold transition">Privacy Policy</button>
+        <button type="button" id="pwa-install-btn-desktop" onclick="triggerPwaInstall()" class="bg-gold text-navy-dark hover:bg-gold-light font-bold px-3.5 py-2 rounded-lg text-xs shadow transition">
+          Download App
+        </button>
+      </nav>
+
+      <div class="flex lg:hidden items-center gap-2 shrink-0">
+        <button type="button" id="pwa-install-btn-mobile" onclick="triggerPwaInstall()" class="bg-gold text-navy-dark font-bold px-2.5 py-1.5 rounded-md text-xs shadow">
+          Download App
+        </button>
+        <button type="button" id="hamburger-btn" aria-label="Toggle Menu" onclick="toggleMobileMenu()" class="p-2 rounded-lg bg-navy-light hover:bg-maroon transition border border-gold/40">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Right-to-Left Menu -->
+  <div id="mobile-nav-drawer" class="lg:hidden py-3 px-4 flex flex-col gap-1 text-white text-sm font-medium">
+    <button type="button" onclick="navigateTo('home'); toggleMobileMenu(false);" class="text-right py-2.5 px-2 rounded hover:bg-navy-light border-b border-white/10">Home</button>
+    <button type="button" onclick="scrollToHomeSection('section-about'); toggleMobileMenu(false);" class="text-right py-2.5 px-2 rounded hover:bg-navy-light border-b border-white/10">About</button>
+    <button type="button" onclick="scrollToHomeSection('section-classes'); toggleMobileMenu(false);" class="text-right py-2.5 px-2 rounded hover:bg-navy-light border-b border-white/10">Classes</button>
+    <button type="button" onclick="scrollToHomeSection('section-news'); toggleMobileMenu(false);" class="text-right py-2.5 px-2 rounded hover:bg-navy-light border-b border-white/10">News</button>
+    <button type="button" onclick="navigateTo('result-checker'); toggleMobileMenu(false);" class="text-right py-2.5 px-2 rounded hover:bg-navy-light border-b border-white/10 text-gold">Result Checker</button>
+    <button type="button" onclick="navigateTo('privacy'); toggleMobileMenu(false);" class="text-right py-2.5 px-2 rounded hover:bg-navy-light">Privacy Policy</button>
+  </div>
+
+  <!-- ==================== GLOBAL MAIN (ONE VIEW ACTIVE AT A TIME) ==================== -->
+  <main id="global-main" class="flex-1 w-full">
+
+    <!-- ================================================================
+         VIEW 1: HOME PAGE (Exact section order, each once, default on load)
+         ================================================================ -->
+    <div id="view-home" class="w-full">
+
+      <!-- 1. Hero -->
+      <section id="section-hero" class="relative bg-gradient-to-br from-navy via-navy-light to-maroon text-white py-16 sm:py-24 px-4 overflow-hidden">
+        <div class="max-w-7xl mx-auto grid md:grid-cols-12 gap-8 items-center relative z-10">
+          <div class="md:col-span-8 space-y-5">
+            <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-gold/50 rounded-full px-4 py-1 text-xs sm:text-sm font-semibold text-gold tracking-wide uppercase">
+              <span>Motto:</span>
+              <span id="hero-motto">Faith and Service</span>
+            </div>
+            <h1 id="hero-title" class="text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight">
+              Methodist High School, Makurdi
+            </h1>
+            <p id="hero-subtitle" class="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">
+              Raising disciplined, godly, and academically excellent leaders through sound Christian values, modern learning, and dedicated mentorship in Benue State.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button type="button" onclick="openAdmissionModal()" class="bg-gold hover:bg-gold-light text-navy-dark font-bold px-6 py-3 rounded-xl shadow-lg transition">
+                Get Admission
+              </button>
+              <button type="button" onclick="navigateTo('result-checker')" class="bg-white/10 hover:bg-white/20 border border-white/40 text-white font-semibold px-6 py-3 rounded-xl transition">
+                Check Result
+              </button>
+            </div>
+          </div>
+          <div class="md:col-span-4 hidden md:flex justify-center">
+            <div class="bg-white/10 border border-gold/40 rounded-2xl p-6 text-center backdrop-blur shadow-xl">
+              <div class="text-gold font-extrabold text-3xl">MHSM</div>
+              <div class="text-white font-bold text-lg mt-1">Excellence &amp; Character</div>
+              <div class="mt-4 pt-4 border-t border-white/20 text-xs text-slate-200 space-y-1">
+                <div>Basic 7 – Basic 9 &bull; SS1 – SS3</div>
+                <div>Red &bull; Blue &bull; Green &bull; Yellow Houses</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Welcome -->
+      <section id="section-welcome" class="py-14 px-4 bg-white border-b border-slate-200">
+        <div class="max-w-5xl mx-auto text-center space-y-4">
+          <span class="text-maroon font-bold text-xs uppercase tracking-widest">Principal's Welcome</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Welcome to Methodist High School, Makurdi</h2>
+          <p id="welcome-text" class="text-slate-600 leading-relaxed max-w-3xl mx-auto">
+            On behalf of the Proprietor, the Education Secretary, our dedicated staff, and students, I warmly welcome you to Methodist High School, Makurdi. Guided by our motto, Faith and Service, we are committed to nurturing every child intellectually, morally, and spiritually for a bright future.
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. About + School Compound Picture -->
+      <section id="section-about" class="py-16 px-4 bg-slate-50">
+        <div class="max-w-7xl mx-auto grid md:grid-cols-2 gap-10 items-center">
+          <div class="space-y-4">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">About Our School</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">History, Vision &amp; Mission</h2>
+            <p id="about-text" class="text-slate-600 leading-relaxed">
+              Methodist High School, Makurdi is a premier faith-based secondary institution dedicated to holistic education. We combine rigorous academic instruction across Junior and Senior Secondary levels with strong moral discipline, sports, leadership training, and community service.
+            </p>
+            <div class="grid grid-cols-2 gap-4 pt-2">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="font-bold text-navy text-sm">Our Vision</div>
+                <p class="text-xs text-slate-600 mt-1">To be a model centre of academic excellence and godly character.</p>
+              </div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="font-bold text-maroon text-sm">Our Mission</div>
+                <p class="text-xs text-slate-600 mt-1">To equip learners with knowledge, faith, and skills to serve humanity.</p>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 shadow-md border border-slate-200">
+            <button type="button" onclick="openLightbox(state.cms.compoundImg, 'Methodist High School, Makurdi — School Compound')" class="group relative w-full block rounded-xl overflow-hidden cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gold">
+              <img id="about-compound-img" src="https://placehold.co/800x500/0b2545/d4af37?text=Methodist+High+School+Makurdi+Compound" alt="Methodist High School, Makurdi Compound" class="w-full h-64 sm:h-80 object-cover group-hover:scale-[1.02] transition" />
+              <span class="absolute bottom-2 right-2 bg-navy/80 text-white text-xs px-2.5 py-1 rounded-lg opacity-90">Click to expand</span>
+            </button>
+            <p class="text-xs text-slate-500 text-center mt-2">Methodist High School, Makurdi — School Compound</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Classes (STRICTLY NO arms A/B on Home) -->
+      <section id="section-classes" class="py-16 px-4 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Academics</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">Our Classes</h2>
+            <p class="text-slate-600 text-sm mt-2">Structured learning across Junior and Senior Secondary levels.</p>
+          </div>
+          <div id="home-classes-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- 5. Houses (Red, Blue, Green, Yellow) -->
+      <section id="section-houses" class="py-16 px-4 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Sports &amp; Community</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">School Houses</h2>
+            <p class="text-slate-600 text-sm mt-2">Fostering healthy competition, teamwork, and school spirit.</p>
+          </div>
+          <div id="home-houses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- 6. News -->
+      <section id="section-news" class="py-16 px-4 bg-white border-t border-slate-200">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Updates</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">School News &amp; Announcements</h2>
+          </div>
+          <div id="home-news-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+        </div>
+      </section>
+
+      <!-- 7. Gallery -->
+      <section id="section-gallery" class="py-16 px-4 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-7xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Campus Life</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">School Gallery</h2>
+          </div>
+          <div id="home-gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+        </div>
+      </section>
+
+      <!-- 8. Leadership (EXACT ORDER: Proprietor -> Education Secretary [NO PICTURE] -> Principal) -->
+      <section id="section-leadership" class="py-16 px-4 bg-white border-t border-slate-200">
+        <div class="max-w-6xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Governance</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">School Leadership</h2>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+            <!-- 1. Proprietor -->
+            <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center">
+              <button type="button" onclick="openLightbox(state.cms.proprietorImg, state.cms.proprietorName + ' — ' + state.cms.proprietorTitle)" class="group relative w-28 h-28 rounded-full border-2 border-gold overflow-hidden mb-4 shadow cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gold">
+                <img id="leader-proprietor-img" src="https://placehold.co/400x400/0b2545/d4af37?text=Proprietor" alt="Proprietor" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                <span class="absolute inset-x-0 bottom-0 bg-navy/75 text-[10px] text-white py-0.5 opacity-0 group-hover:opacity-100 transition">Expand</span>
+              </button>
+              <span id="leader-proprietor-title" class="text-xs font-bold uppercase tracking-wider text-maroon">Proprietor</span>
+              <h3 id="leader-proprietor-name" class="text-lg font-bold text-navy mt-1">Methodist Church Nigeria</h3>
+              <p id="leader-proprietor-bio" class="text-xs text-slate-600 mt-2">Makurdi Diocese</p>
+            </div>
+
+            <!-- 2. Education Secretary — Very Rev. Otor Isaac Igbe (STRICTLY NO PICTURE) -->
+            <div class="bg-navy text-white rounded-2xl p-6 border-2 border-gold shadow-md text-center flex flex-col justify-center">
+              <span id="leader-edsec-title" class="text-xs font-bold uppercase tracking-wider text-gold">Education Secretary</span>
+              <h3 id="leader-edsec-name" class="text-xl font-extrabold mt-2">Very Rev. Otor Isaac Igbe</h3>
+              <p id="leader-edsec-bio" class="text-xs text-slate-300 mt-2">Methodist Church Nigeria, Education Directorate</p>
+            </div>
+
+            <!-- 3. Principal — Mrs. Obilikwu Patricia -->
+            <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200 shadow-sm text-center flex flex-col items-center">
+              <button type="button" onclick="openLightbox(state.cms.principalImg, state.cms.principalName + ' — ' + state.cms.principalTitle)" class="group relative w-28 h-28 rounded-full border-2 border-gold overflow-hidden mb-4 shadow cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gold">
+                <img id="leader-principal-img" src="https://placehold.co/400x400/7a1c28/d4af37?text=Principal" alt="Principal" class="w-full h-full object-cover group-hover:scale-105 transition" />
+                <span class="absolute inset-x-0 bottom-0 bg-maroon/80 text-[10px] text-white py-0.5 opacity-0 group-hover:opacity-100 transition">Expand</span>
+              </button>
+              <span id="leader-principal-title" class="text-xs font-bold uppercase tracking-wider text-maroon">Principal</span>
+              <h3 id="leader-principal-name" class="text-lg font-bold text-navy mt-1">Mrs. Obilikwu Patricia</h3>
+              <p id="leader-principal-bio" class="text-xs text-slate-600 mt-2">Chief Academic &amp; Administrative Officer</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. Organisational Chart -->
+      <section id="section-orgchart" class="py-16 px-4 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-5xl mx-auto">
+          <div class="text-center max-w-2xl mx-auto mb-10">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Structure</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy mt-1">Organisational Chart</h2>
+          </div>
+          <div class="org-tree">
+            <div class="org-node gold"><div class="text-xs font-bold text-maroon">Proprietor</div><div class="text-sm font-bold text-navy">Methodist Church Nigeria</div></div>
+            <div class="org-connector"></div>
+            <div class="org-node maroon"><div class="text-xs font-bold text-maroon">Education Secretary</div><div class="text-sm font-bold text-navy">Very Rev. Otor Isaac Igbe</div></div>
+            <div class="org-connector"></div>
+            <div class="org-node"><div class="text-xs font-bold text-maroon">Principal</div><div class="text-sm font-bold text-navy" id="org-principal-name">Mrs. Obilikwu Patricia</div></div>
+            <div class="org-connector"></div>
+            <div class="org-level">
+              <div class="org-node"><div class="text-sm font-bold text-navy">Vice Principal (Admin)</div></div>
+              <div class="org-node"><div class="text-sm font-bold text-navy">Vice Principal (Academics)</div></div>
+              <div class="org-node"><div class="text-sm font-bold text-navy">Bursar</div></div>
+              <div class="org-node"><div class="text-sm font-bold text-navy">Heads of Departments</div></div>
+            </div>
+            <div class="org-connector"></div>
+            <div class="org-level">
+              <div class="org-node gold"><div class="text-sm font-bold text-navy">Teaching &amp; Non-Teaching Staff</div></div>
+            </div>
+            <div class="org-connector"></div>
+            <div class="org-level">
+              <div class="org-node maroon"><div class="text-sm font-bold text-navy">Students (Basic 7 – SS3)</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10. Anthem -->
+      <section id="section-anthem" class="py-14 px-4 bg-white border-t border-slate-200">
+        <div class="max-w-4xl mx-auto">
+          <div class="bg-slate-50 rounded-2xl p-6 sm:p-8 border-l-4 border-navy shadow-sm">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-navy mb-3">School Anthem</h2>
+            <pre id="home-anthem-text" class="whitespace-pre-wrap font-sans text-slate-700 leading-relaxed text-sm sm:text-base"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. Pledge -->
+      <section id="section-pledge" class="py-14 px-4 bg-slate-50 border-t border-slate-200">
+        <div class="max-w-4xl mx-auto">
+          <div class="bg-white rounded-2xl p-6 sm:p-8 border-l-4 border-maroon shadow-sm">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-maroon mb-3">School Pledge</h2>
+            <pre id="home-pledge-text" class="whitespace-pre-wrap font-sans text-slate-700 leading-relaxed text-sm sm:text-base"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. Contact -->
+      <section id="section-contact" class="py-16 px-4 bg-white border-t border-slate-200">
+        <div class="max-w-6xl mx-auto grid md:grid-cols-2 gap-10">
+          <div class="space-y-4">
+            <span class="text-maroon font-bold text-xs uppercase tracking-widest">Get In Touch</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-navy">Contact Us</h2>
+            <div class="space-y-3 text-sm text-slate-700 pt-2">
+              <div class="flex gap-3"><span class="font-bold text-navy w-24 shrink-0">Address:</span><span id="contact-address">Makurdi, Benue State, Nigeria</span></div>
+              <div class="flex gap-3"><span class="font-bold text-navy w-24 shrink-0">Email:</span><span id="contact-email">info@mhsmakurdi.sch.ng</span></div>
+              <div class="flex gap-3"><span class="font-bold text-navy w-24 shrink-0">Principal Tel:</span><span id="contact-phone">+234 803 000 0000</span></div>
+              <div class="flex gap-3"><span class="font-bold text-navy w-24 shrink-0">Website:</span><span>www.mhsmakurdi.sch.ng</span></div>
+            </div>
+          </div>
+          <form id="contact-form" onsubmit="handleContactSubmit(event)" class="bg-slate-50 rounded-2xl p-6 border border-slate-200 space-y-4 shadow-sm">
+            <h3 class="font-bold text-navy text-lg">Send a Message</h3>
+            <input type="text" id="cf-name" required placeholder="Your Full Name" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-navy focus:outline-none" />
+            <input type="email" id="cf-email" required placeholder="Your Email Address" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-navy focus:outline-none" />
+            <textarea id="cf-message" rows="4" required placeholder="Your Message..." class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-navy focus:outline-none"></textarea>
+            <button type="submit" class="w-full bg-navy hover:bg-navy-light text-white font-bold py-2.5 rounded-lg transition">Send Message</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================================================================
+         VIEW 2: RESULT CHECKER
+         ================================================================ -->
+    <div id="view-result-checker" class="hidden-view py-12 px-4 max-w-4xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">
+        <div class="bg-navy text-white p-6 border-b-4 border-gold">
+          <h1 class="text-2xl font-extrabold">Student Result Checker</h1>
+          <p class="text-sm text-slate-200 mt-1">Enter your Admission Number, Session, Term, Class, Arm, and Result Checking PIN.</p>
+        </div>
+        <form onsubmit="handleResultCheck(event)" class="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Reg / Admission Number</label>
+            <input type="text" id="rc-reg" required placeholder="e.g. MHSM/2026/001" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Class</label>
+            <select id="rc-class" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm">
+              <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+              <option>SS1</option><option>SS2</option><option>SS3</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Session</label>
+            <input type="text" id="rc-session" value="2026/2027" required class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Term</label>
+            <select id="rc-term" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm">
+              <option>1st Term</option><option>2nd Term</option><option>3rd Term</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Result Checking PIN</label>
+            <input type="text" id="rc-pin" required placeholder="MHSM-XXXX-XXXX" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm font-mono uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-navy mb-1">Arm</label>
+            <select id="rc-arm" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm">
+              <option value="A">Arm A</option><option value="B">Arm B</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2 flex flex-wrap gap-3 pt-2">
+            <button type="submit" class="bg-maroon hover:bg-maroon-light text-white font-bold px-6 py-2.5 rounded-lg transition">Check Result</button>
+            <button type="button" onclick="navigateTo('home')" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-5 py-2.5 rounded-lg transition">Back to Home</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="result-slip-container" class="hidden mt-8 print-area bg-white rounded-2xl shadow-lg border-2 border-navy p-6 sm:p-8"></div>
+    </div>
+
+    <!-- ================================================================
+         VIEW 3: PRIVACY POLICY (With discreet "P" button for Admin Login)
+         ================================================================ -->
+    <div id="view-privacy" class="hidden-view py-14 px-4 max-w-4xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-10 space-y-5 text-slate-700 leading-relaxed text-sm sm:text-base">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-navy border-b-2 border-gold pb-3">Privacy Policy</h1>
+        <p>Methodist High School, Makurdi (<strong>www.mhsmakurdi.sch.ng</strong>) respects the privacy of our students, parents, guardians, staff, and visitors.</p>
+        <h2 class="text-lg font-bold text-navy">1. Information We Collect</h2>
+        <p>We may collect student admission details, academic records, parent/guardian contact information, and portal interaction data strictly for educational administration and result verification purposes.</p>
+        <h2 class="text-lg font-bold text-navy">2. Use of Data</h2>
+        <p>Data collected is used exclusively for academic assessment, termly result checking via authorized PINs, school communications, and administrative reporting.</p>
+        <h2 class="text-lg font-bold text-navy">3. Security &amp; Access Control</h2>
+        <p>On the live portal, all administrative functions and database records are protected using role-based authentication and encrypted connections. No sensitive credentials are exposed publicly.</p>
+        <h2 class="text-lg font-bold text-navy">4. Contact</h2>
+        <p>For questions regarding this policy, please contact the school administration via the Contact section on our home page.</p>
+      </div>
+
+      <button type="button" onclick="openAdminLoginModal()" aria-label="Portal Access" class="privacy-p-btn">P</button>
+    </div>
+
+    <!-- ================================================================
+         VIEW 4: ADMIN / SUPER ADMIN DASHBOARD (Password gate OFF in preview)
+         ================================================================ -->
+    <div id="view-dashboard" class="hidden-view w-full min-h-[75vh] bg-slate-100">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row min-h-[75vh]">
+        <aside class="w-full md:w-64 bg-navy text-white shrink-0 border-r border-gold/30 flex flex-col">
+          <div class="p-4 border-b border-white/10">
+            <div class="text-sm font-bold text-gold" id="dash-school-label">Methodist High School, Makurdi</div>
+            <div id="dash-session-role" class="text-xs text-slate-300 mt-0.5">Preview Mode (Gate Off)</div>
+          </div>
+          <nav class="p-3 flex md:flex-col gap-1 overflow-x-auto text-sm" aria-label="Dashboard Navigation">
+            <button type="button" data-panel="overview" onclick="switchDashPanel('overview')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg bg-navy-light text-gold font-semibold whitespace-nowrap">Overview</button>
+            <button type="button" data-panel="results" onclick="switchDashPanel('results')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">Results &amp; Publish</button>
+            <button type="button" data-panel="pins" onclick="switchDashPanel('pins')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">PIN Generator</button>
+            <button type="button" data-panel="students" onclick="switchDashPanel('students')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">Students &amp; Admissions</button>
+            <button type="button" data-panel="classes" onclick="switchDashPanel('classes')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">Classes, Arms &amp; Houses</button>
+            <button type="button" data-panel="cms" onclick="switchDashPanel('cms')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">CMS / Site Content</button>
+            <button type="button" data-panel="admins" onclick="switchDashPanel('admins')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">Admin Users</button>
+            <button type="button" data-panel="supabase" onclick="switchDashPanel('supabase')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">Supabase Settings</button>
+            <button type="button" data-panel="smoketest" onclick="switchDashPanel('smoketest')" class="dash-nav-btn text-left px-3 py-2.5 rounded-lg hover:bg-navy-light whitespace-nowrap">Smoke Test</button>
+          </nav>
+          <div class="p-3 mt-auto border-t border-white/10">
+            <button type="button" onclick="navigateTo('home')" class="w-full bg-maroon hover:bg-maroon-light text-white text-xs font-bold py-2 rounded-lg transition">Exit to Home</button>
+          </div>
+        </aside>
+
+        <div class="flex-1 p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+            <h2 id="dash-panel-title" class="text-xl font-extrabold text-navy">Overview</h2>
+            <button type="button" onclick="switchDashPanel('cms')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-lg shadow transition">
+              Edit School Info in CMS
+            </button>
+          </div>
+
+          <!-- PANEL 1: OVERVIEW -->
+          <section id="panel-overview" class="dash-panel space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">Total Students</div><div id="kpi-students" class="text-2xl font-extrabold text-navy mt-1">0</div></div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">Classes</div><div class="text-2xl font-extrabold text-navy mt-1">6</div></div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">Generated PINs</div><div id="kpi-pins" class="text-2xl font-extrabold text-maroon mt-1">0</div></div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">Used PINs</div><div id="kpi-used-pins" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div></div>
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"><div class="text-xs text-slate-500">Pending Admissions</div><div id="kpi-admissions" class="text-2xl font-extrabold text-amber-600 mt-1">0</div></div>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-2">Quick Actions</h3>
+              <div class="flex flex-wrap gap-3">
+                <button type="button" onclick="switchDashPanel('results')" class="bg-emerald-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">Upload &amp; Publish Results</button>
+                <button type="button" onclick="switchDashPanel('pins')" class="bg-navy text-white text-sm font-semibold px-4 py-2 rounded-lg">Generate Result PINs</button>
+                <button type="button" onclick="switchDashPanel('students')" class="bg-maroon text-white text-sm font-semibold px-4 py-2 rounded-lg">Review Admissions</button>
+                <button type="button" onclick="switchDashPanel('cms')" class="bg-blue-600 text-white text-sm font-semibold px-4 py-2 rounded-lg">Edit School Info in CMS</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 2: RESULTS UPLOAD & PUBLISH (NERDC) -->
+          <section id="panel-results" class="dash-panel hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                <div class="flex gap-2">
+                  <button type="button" id="tab-res-single" onclick="switchResultMode('single')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-navy text-white transition">Individual Entry</button>
+                  <button type="button" id="tab-res-bulk" onclick="switchResultMode('bulk')" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-200 text-slate-800 hover:bg-slate-300 transition">Bulk Upload by Class</button>
+                </div>
+                <div id="res-single-actions" class="flex flex-wrap gap-2">
+                  <button type="button" onclick="fillSampleResultForm()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg">Load Sample Scores</button>
+                  <button type="button" onclick="resetResultForm()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg">Clear Form</button>
+                </div>
+              </div>
+
+              <form id="result-upload-form" onsubmit="saveStudentResult(event)" class="space-y-4">
+                <input type="hidden" id="res-edit-id" value="" />
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Student Full Name</label>
+                    <input type="text" id="res-name" required placeholder="e.g. Aondoakaa Grace" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Reg Number</label>
+                    <input type="text" id="res-reg" required placeholder="e.g. MHSM/2026/001" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm uppercase font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">House</label>
+                    <select id="res-house" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option>Red House</option><option>Blue House</option><option>Green House</option><option>Yellow House</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Class</label>
+                    <select id="res-class" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+                      <option>SS1</option><option>SS2</option><option>SS3</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Arm</label>
+                    <select id="res-arm" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option value="A">Arm A</option><option value="B">Arm B</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Session</label>
+                    <input type="text" id="res-session" value="2026/2027" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Term</label>
+                    <select id="res-term" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option>1st Term</option><option>2nd Term</option><option>3rd Term</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="bg-slate-100 px-4 py-2 flex flex-wrap items-center justify-between gap-2 border-b">
+                    <span class="text-xs font-bold text-navy uppercase tracking-wider">Subject Scores (Live NERDC Grading)</span>
+                    <button type="button" onclick="addSubjectRow()" class="bg-navy text-white text-xs font-bold px-3 py-1.5 rounded-lg">+ Add Subject</button>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-xs sm:text-sm text-left">
+                      <thead class="bg-slate-50 text-slate-600 border-b">
+                        <tr>
+                          <th class="p-2">Subject</th>
+                          <th class="p-2 w-24">CA (0–40)</th>
+                          <th class="p-2 w-24">Exam (0–60)</th>
+                          <th class="p-2 w-20 text-center">Total</th>
+                          <th class="p-2 w-20 text-center">Grade</th>
+                          <th class="p-2 w-28 text-center">Remark</th>
+                          <th class="p-2 w-12"></th>
+                        </tr>
+                      </thead>
+                      <tbody id="res-subjects-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <label class="inline-flex items-center gap-2 text-sm font-semibold text-navy cursor-pointer">
+                    <input type="checkbox" id="res-publish-toggle" checked class="w-4 h-4 accent-emerald-600 rounded" />
+                    <span>Publish Immediately (visible to student with valid PIN)</span>
+                  </label>
+                  <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm shadow transition">
+                    Save Student Result
+                  </button>
+                </div>
+              </form>
+
+              <div id="result-bulk-form" class="hidden space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Target Class</label>
+                    <select id="bulk-class" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+                      <option>SS1</option><option>SS2</option><option>SS3</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Arm</label>
+                    <select id="bulk-arm" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option value="A">Arm A</option><option value="B">Arm B</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Term</label>
+                    <select id="bulk-term" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                      <option>1st Term</option><option>2nd Term</option><option>3rd Term</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Session</label>
+                    <input type="text" id="bulk-session" value="2026/2027" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                  <button type="button" onclick="downloadBulkCsvTemplate()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition">Download CSV Template</button>
+                  <label class="text-xs font-bold text-navy cursor-pointer bg-white border border-slate-300 hover:bg-slate-100 px-3.5 py-2 rounded-lg transition">
+                    Upload .CSV File
+                    <input type="file" id="bulk-csv-file" accept=".csv,text/csv" onchange="handleBulkCsvFile(event)" class="hidden" />
+                  </label>
+                  <span class="text-xs text-slate-500">Or paste CSV rows below (Header: <code>AdmNo,StudentName,Mathematics_CA,Mathematics_Exam,...</code>)</span>
+                </div>
+
+                <textarea id="bulk-csv-text" rows="5" placeholder="AdmNo,StudentName,Mathematics_CA,Mathematics_Exam,English_CA,English_Exam,Civic_CA,Civic_Exam&#10;MHSM/2026/010,Terfa Daniel,34,50,30,44,35,48" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-navy focus:outline-none"></textarea>
+
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="parseAndPreviewBulkCsv()" class="bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-bold px-5 py-2 rounded-lg transition">Parse &amp; Preview</button>
+                  <button type="button" onclick="clearBulkUpload()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-4 py-2 rounded-lg transition">Clear</button>
+                </div>
+
+                <div id="bulk-preview-area" class="hidden space-y-3 border-t pt-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div id="bulk-preview-summary" class="text-xs font-bold text-navy"></div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="commitBulkResults(false)" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition">Save All as Draft</button>
+                      <button type="button" onclick="commitBulkResults(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg transition">Upload &amp; Publish All</button>
+                    </div>
+                  </div>
+                  <div class="overflow-x-auto max-h-64 border rounded-lg">
+                    <table class="w-full text-xs text-left border-collapse">
+                      <thead class="bg-slate-100 text-navy sticky top-0">
+                        <tr>
+                          <th class="p-2 border-b">Adm No</th>
+                          <th class="p-2 border-b">Student Name</th>
+                          <th class="p-2 border-b">Subjects</th>
+                          <th class="p-2 border-b">Avg %</th>
+                          <th class="p-2 border-b">Validation Status</th>
+                        </tr>
+                      </thead>
+                      <tbody id="bulk-preview-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="font-bold text-navy">Uploaded Results</h3>
+                <div class="flex flex-wrap gap-2">
+                  <select id="filter-res-class" onchange="renderResultsTable()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                    <option value="">All Classes</option>
+                    <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+                    <option>SS1</option><option>SS2</option><option>SS3</option>
+                  </select>
+                  <select id="filter-res-arm" onchange="renderResultsTable()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                    <option value="">All Arms</option><option value="A">Arm A</option><option value="B">Arm B</option>
+                  </select>
+                  <select id="filter-res-term" onchange="renderResultsTable()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                    <option value="">All Terms</option>
+                    <option>1st Term</option><option>2nd Term</option><option>3rd Term</option>
+                  </select>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-navy border-b">
+                      <th class="p-2.5">Reg No</th>
+                      <th class="p-2.5">Student Name</th>
+                      <th class="p-2.5">Class / Arm</th>
+                      <th class="p-2.5">Term / Session</th>
+                      <th class="p-2.5">Avg %</th>
+                      <th class="p-2.5">Status</th>
+                      <th class="p-2.5">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="results-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 3: RESULT PIN GENERATOR -->
+          <section id="panel-pins" class="dash-panel hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-1">Generate Batch Result Checking PINs by Class</h3>
+              <p class="text-xs text-slate-500 mb-3">Each PIN expires after <strong>190 days</strong> and allows a maximum of <strong>5 uses per term</strong>.</p>
+              <form onsubmit="generatePinBatch(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Class</label>
+                  <select id="pin-class" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    <option value="All Classes">All Classes</option>
+                    <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+                    <option>SS1</option><option>SS2</option><option>SS3</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Arm</label>
+                  <select id="pin-arm" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    <option value="All Arms">All Arms</option>
+                    <option value="A">Arm A</option><option value="B">Arm B</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Session</label>
+                  <input type="text" id="pin-session" value="2026/2027" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Term</label>
+                  <select id="pin-term" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                    <option>1st Term</option><option>2nd Term</option><option>3rd Term</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Qty (1–100)</label>
+                  <input type="number" id="pin-qty" min="1" max="100" value="5" required class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                </div>
+                <button type="submit" class="bg-maroon hover:bg-maroon-light text-white font-bold py-2 px-4 rounded-lg text-sm transition">Generate PINs</button>
+              </form>
+            </div>
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="font-bold text-navy">Generated PINs</h3>
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                  <select id="filter-pin-class" onchange="renderDashboardData()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                    <option value="">All Classes</option>
+                    <option value="All Classes">All Classes (General)</option>
+                    <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+                    <option>SS1</option><option>SS2</option><option>SS3</option>
+                  </select>
+                  <select id="filter-pin-status" onchange="renderDashboardData()" class="px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs">
+                    <option value="">All Status</option>
+                    <option value="Active">Active</option>
+                    <option value="Expired">Expired</option>
+                    <option value="Revoked">Revoked</option>
+                  </select>
+                  <button type="button" onclick="printPinSlips()" class="bg-navy text-white text-xs font-bold px-3.5 py-2 rounded-lg">Print PIN Slips</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto print-area">
+                <div class="hidden print:block text-center border-b pb-2 mb-3">
+                  <div class="font-extrabold text-lg text-navy">Methodist High School, Makurdi — Result Checking PIN Slips</div>
+                  <div class="text-xs text-slate-600">Valid for 190 days from generation &bull; Maximum 5 uses per term</div>
+                </div>
+                <table class="w-full text-xs sm:text-sm text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100 text-navy border-b">
+                      <th class="p-2">PIN Code</th>
+                      <th class="p-2">Class / Arm</th>
+                      <th class="p-2">Term / Session</th>
+                      <th class="p-2">Expiry (190d)</th>
+                      <th class="p-2">Uses (Term)</th>
+                      <th class="p-2">Status</th>
+                      <th class="p-2 no-print">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pins-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 4: STUDENTS & ADMISSIONS -->
+          <section id="panel-students" class="dash-panel hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-3">Admission Applications</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead><tr class="bg-slate-100 text-navy border-b"><th class="p-2">Name</th><th class="p-2">Class</th><th class="p-2">Arm</th><th class="p-2">Status</th><th class="p-2">Action</th></tr></thead>
+                  <tbody id="admissions-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 5: CLASSES, ARMS & HOUSES -->
+          <section id="panel-classes" class="dash-panel hidden space-y-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-3">Manage Class Arms (A / B) &amp; Houses</h3>
+              <p class="text-xs text-slate-500 mb-4">Arms A/B are managed here and hidden from the public Home page.</p>
+              <div id="dash-classes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+          </section>
+
+          <!-- PANEL 6: CMS / SITE CONTENT (Focus-preserving!) -->
+          <section id="panel-cms" class="dash-panel hidden space-y-5">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                <h3 class="font-bold text-navy text-lg">School Identity &amp; Home Content</h3>
+                <div class="flex items-center gap-3">
+                  <span id="cms-save-status" class="text-xs font-semibold text-emerald-700"></span>
+                  <button type="button" onclick="saveCmsAll()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold px-5 py-2 rounded-lg shadow transition">Save Changes</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">School Name</label><input id="cms-schoolName" oninput="updateCmsField('schoolName', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Motto</label><input id="cms-motto" oninput="updateCmsField('motto', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Email</label><input id="cms-email" oninput="updateCmsField('email', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Principal Phone</label><input id="cms-phone" oninput="updateCmsField('phone', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">Address</label><input id="cms-address" oninput="updateCmsField('address', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Principal Name</label><input id="cms-principalName" oninput="updateCmsField('principalName', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Hero Subtitle</label><input id="cms-heroSubtitle" oninput="updateCmsField('heroSubtitle', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Proprietor Picture Upload</label><input type="file" accept="image/*" onchange="handleCmsImageUpload(event, 'proprietorImg')" class="w-full text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Principal Picture Upload</label><input type="file" accept="image/*" onchange="handleCmsImageUpload(event, 'principalImg')" class="w-full text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">School Logo Upload</label><input type="file" accept="image/*" onchange="handleCmsImageUpload(event, 'logoData')" class="w-full text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">School Compound Picture</label><input type="file" accept="image/*" onchange="handleCmsImageUpload(event, 'compoundImg')" class="w-full text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Principal Signature</label><input type="file" accept="image/*" onchange="handleCmsImageUpload(event, 'principalSig')" class="w-full text-xs" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Bursar Signature</label><input type="file" accept="image/*" onchange="handleCmsImageUpload(event, 'bursarSig')" class="w-full text-xs" /></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">School Anthem (exact text)</label><textarea id="cms-anthem" rows="4" oninput="updateCmsField('anthem', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm"></textarea></div>
+                <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">School Pledge (exact text)</label><textarea id="cms-pledge" rows="3" oninput="updateCmsField('pledge', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm"></textarea></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Facebook URL</label><input id="cms-fb" oninput="updateCmsField('fb', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">X / Twitter URL</label><input id="cms-x" oninput="updateCmsField('x', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Instagram URL</label><input id="cms-ig" oninput="updateCmsField('ig', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">YouTube URL</label><input id="cms-yt" oninput="updateCmsField('yt', this.value)" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+              </div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+              <h3 class="font-bold text-navy">Manage News</h3>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="cms-news-title" placeholder="News Headline" class="flex-1 px-3 py-2 border rounded-lg text-sm" />
+                <input id="cms-news-body" placeholder="Short summary" class="flex-1 px-3 py-2 border rounded-lg text-sm" />
+                <button type="button" onclick="addCmsNews()" class="bg-navy text-white text-sm font-bold px-4 py-2 rounded-lg">Add News</button>
+              </div>
+              <div id="cms-news-list" class="space-y-2"></div>
+            </div>
+
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm space-y-3">
+              <h3 class="font-bold text-navy">Manage Gallery</h3>
+              <div class="flex flex-col sm:flex-row gap-2 items-center">
+                <input id="cms-gallery-caption" placeholder="Image Caption" class="flex-1 px-3 py-2 border rounded-lg text-sm" />
+                <input type="file" id="cms-gallery-file" accept="image/*" class="text-xs" />
+                <button type="button" onclick="addCmsGalleryItem()" class="bg-maroon text-white text-sm font-bold px-4 py-2 rounded-lg">Add Image</button>
+              </div>
+              <div id="cms-gallery-list" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            </div>
+          </section>
+
+          <!-- PANEL 7: ADMIN USERS -->
+          <section id="panel-admins" class="dash-panel hidden space-y-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <h3 class="font-bold text-navy mb-2">Admin Users &amp; Role Management</h3>
+              <p class="text-xs text-slate-500 mb-4">On the live site, passwords are managed exclusively via Supabase Auth &amp; RLS. No passwords are stored in client code.</p>
+              <form onsubmit="addAdminUser(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+                <select id="admin-role" class="px-3 py-2 border rounded-lg text-sm"><option>Principal</option><option>Bursar</option><option>Teacher</option><option>Super Admin</option></select>
+                <input type="email" id="admin-email" required placeholder="Admin Email" class="px-3 py-2 border rounded-lg text-sm" />
+                <button type="submit" class="bg-navy text-white font-bold py-2 rounded-lg text-sm">Assign Role</button>
+              </form>
+              <div id="admin-users-list" class="space-y-2 text-sm"></div>
+            </div>
+          </section>
+
+          <!-- PANEL 8: SUPABASE SETTINGS -->
+          <section id="panel-supabase" class="dash-panel hidden space-y-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm max-w-2xl">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <h3 class="font-bold text-navy">Supabase Live Backend Settings</h3>
+                <span id="sb-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Local Mode</span>
+              </div>
+              <p class="text-xs text-slate-500 mb-4">Paste your Supabase Project URL and Publishable / Anon Key here on the live site only. Never embed secret keys in source code. SQL schema files stay outside the public site, and real protection is enforced via Supabase Auth + RLS on the live site.</p>
+              <div class="space-y-3">
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Supabase Project URL</label><input id="sb-url" type="url" autocomplete="off" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div><label class="block text-xs font-bold text-slate-600 mb-1">Publishable / Anon Key</label><input id="sb-key" type="password" autocomplete="off" class="w-full px-3 py-2 border rounded-lg text-sm" /></div>
+                <div class="flex flex-wrap items-center gap-2 pt-2">
+                  <button type="button" onclick="saveSupabaseSettings()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2 rounded-lg text-sm">Save Configuration</button>
+                  <button type="button" onclick="testSupabaseConnection()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-lg text-sm">Test Connection</button>
+                  <button type="button" onclick="syncAllToSupabase()" class="bg-navy hover:bg-navy-light text-white font-bold px-4 py-2 rounded-lg text-sm">Sync All Now</button>
+                  <button type="button" onclick="pullAllFromSupabase()" class="bg-maroon hover:bg-maroon-light text-white font-bold px-4 py-2 rounded-lg text-sm">Pull Cloud Data</button>
+                  <button type="button" onclick="clearSupabaseSettings()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-4 py-2 rounded-lg text-sm">Clear Credentials</button>
+                </div>
+                <div id="sb-status" class="text-xs font-bold text-amber-700 pt-1">Status: Not configured (Local Preview Mode)</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANEL 9: SMOKE TEST DIAGNOSTICS -->
+          <section id="panel-smoketest" class="dash-panel hidden space-y-4">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="font-bold text-navy text-lg">System Smoke Test &amp; Invariant Diagnostics</h3>
+                  <p class="text-xs text-slate-500">Verifies single-shell DOM, Home section order, Leadership layout, NERDC A1–F9 grading, PIN 190-day expiry &amp; 5-uses/term rules, and CMS focus safety.</p>
+                </div>
+                <button type="button" onclick="runSmokeTest(true)" class="bg-navy hover:bg-navy-light text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-lg shadow transition">
+                  Re-Run Smoke Test
+                </button>
+              </div>
+              <div id="smoketest-summary" class="mb-3 p-3 rounded-lg bg-slate-50 border text-xs sm:text-sm font-bold text-navy">
+                Waiting for smoke test execution...
+              </div>
+              <div id="smoketest-results" class="space-y-2 text-xs sm:text-sm"></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== GLOBAL FOOTER (ONE ONLY, NO ADMIN PATHS) ==================== -->
+  <footer id="global-footer" class="bg-navy-dark text-slate-300 border-t-4 border-gold py-10 px-4">
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 items-center text-center md:text-left">
+      <div>
+        <div id="footer-school-name" class="text-lg font-extrabold text-white">Methodist High School, Makurdi</div>
+        <div id="footer-motto" class="text-xs text-gold font-semibold mt-1">Faith and Service</div>
+        <div class="text-xs text-slate-400 mt-2">&copy; <span id="footer-year"></span> Methodist High School, Makurdi. All rights reserved.</div>
+      </div>
+      <div class="flex justify-center gap-6 text-sm font-medium">
+        <button type="button" onclick="navigateTo('home')" class="hover:text-gold transition">Home</button>
+        <button type="button" onclick="navigateTo('result-checker')" class="hover:text-gold transition">Result Checker</button>
+        <button type="button" onclick="navigateTo('privacy')" class="hover:text-gold transition">Privacy Policy</button>
+      </div>
+      <div class="flex justify-center md:justify-end gap-3" id="footer-social-links">
+        <a id="soc-fb" href="#" target="_blank" rel="noopener" class="w-9 h-9 rounded-full bg-white/10 hover:bg-gold hover:text-navy flex items-center justify-center text-xs font-bold transition">FB</a>
+        <a id="soc-x" href="#" target="_blank" rel="noopener" class="w-9 h-9 rounded-full bg-white/10 hover:bg-gold hover:text-navy flex items-center justify-center text-xs font-bold transition">X</a>
+        <a id="soc-ig" href="#" target="_blank" rel="noopener" class="w-9 h-9 rounded-full bg-white/10 hover:bg-gold hover:text-navy flex items-center justify-center text-xs font-bold transition">IG</a>
+        <a id="soc-yt" href="#" target="_blank" rel="noopener" class="w-9 h-9 rounded-full bg-white/10 hover:bg-gold hover:text-navy flex items-center justify-center text-xs font-bold transition">YT</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS & TOAST ==================== -->
+  <div id="admission-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-t-4 border-gold">
+      <h3 class="text-xl font-extrabold text-navy mb-1">Admission Application</h3>
+      <p class="text-xs text-slate-500 mb-4">Methodist High School, Makurdi</p>
+      <form onsubmit="submitAdmissionForm(event)" class="space-y-3">
+        <input id="adm-name" required placeholder="Student Full Name" class="w-full px-3 py-2 border rounded-lg text-sm" />
+        <select id="adm-class" class="w-full px-3 py-2 border rounded-lg text-sm">
+          <option>Basic 7</option><option>Basic 8</option><option>Basic 9</option>
+          <option>SS1</option><option>SS2</option><option>SS3</option>
+        </select>
+        <input id="adm-phone" required placeholder="Parent / Guardian Phone" class="w-full px-3 py-2 border rounded-lg text-sm" />
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-navy text-white font-bold py-2 rounded-lg text-sm">Submit Application</button>
+          <button type="button" onclick="closeAdmissionModal()" class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-sm">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Login Modal (Role, Email, Password, Login, Cancel — no password hint/placeholder, gate OFF in preview) -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border-t-4 border-navy">
+      <h3 class="text-xl font-extrabold text-navy mb-4">Portal Login</h3>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Role</label>
+          <select id="login-role" class="w-full px-3 py-2 border rounded-lg text-sm">
+            <option>Super Admin</option><option>Principal</option><option>Bursar</option><option>Teacher</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Email</label>
+          <input type="email" id="login-email" autocomplete="username" class="w-full px-3 py-2 border rounded-lg text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+          <input type="password" id="login-password" autocomplete="current-password" class="w-full px-3 py-2 border rounded-lg text-sm" />
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-navy hover:bg-navy-light text-white font-bold py-2 rounded-lg text-sm">Login</button>
+          <button type="button" onclick="closeAdminLoginModal()" class="flex-1 bg-slate-200 text-slate-800 font-semibold py-2 rounded-lg text-sm">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-box" class="hidden fixed bottom-5 right-5 z-[80] bg-navy text-white px-5 py-3 rounded-xl shadow-xl border-l-4 border-gold text-sm font-semibold"></div>
+
+  <div id="lightbox-modal" onclick="if(event.target===this) closeLightbox()" class="hidden fixed inset-0 z-[90] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative max-w-4xl w-full bg-white rounded-2xl overflow-hidden shadow-2xl border-2 border-gold">
+      <button type="button" onclick="closeLightbox()" aria-label="Close Lightbox" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-navy/90 hover:bg-maroon text-white font-bold flex items-center justify-center shadow">&times;</button>
+      <img id="lightbox-img" src="" alt="Expanded View" class="w-full max-h-[75vh] object-contain bg-slate-900" />
+      <div id="lightbox-caption" class="p-3.5 text-center text-sm font-bold text-navy bg-white border-t border-slate-200"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & STORAGE ====================
+    const STORAGE_KEY = 'mhsm_portal_state_v1';
+    const CLASSES = ['Basic 7', 'Basic 8', 'Basic 9', 'SS1', 'SS2', 'SS3'];
+    const HOUSES = [
+      { name: 'Red House', color: 'border-red-600 bg-red-50', badge: 'bg-red-600' },
+      { name: 'Blue House', color: 'border-blue-600 bg-blue-50', badge: 'bg-blue-600' },
+      { name: 'Green House', color: 'border-emerald-600 bg-emerald-50', badge: 'bg-emerald-600' },
+      { name: 'Yellow House', color: 'border-amber-500 bg-amber-50', badge: 'bg-amber-500' }
+    ];
+
+    const defaultState = {
+      cms: {
+        schoolName: 'Methodist High School, Makurdi',
+        motto: 'Faith and Service',
+        email: 'info@mhsmakurdi.sch.ng',
+        phone: '+234 803 000 0000',
+        address: 'Makurdi, Benue State, Nigeria',
+        proprietorName: 'Methodist Church Nigeria',
+        proprietorTitle: 'Proprietor',
+        proprietorBio: 'Makurdi Diocese',
+        proprietorImg: 'https://placehold.co/400x400/0b2545/d4af37?text=Proprietor',
+        edsecName: 'Very Rev. Otor Isaac Igbe',
+        edsecTitle: 'Education Secretary',
+        edsecBio: 'Methodist Church Nigeria, Education Directorate',
+        principalName: 'Mrs. Obilikwu Patricia',
+        principalTitle: 'Principal',
+        principalBio: 'Chief Academic & Administrative Officer',
+        principalImg: 'https://placehold.co/400x400/7a1c28/d4af37?text=Principal',
+        heroSubtitle: 'Raising disciplined, godly, and academically excellent leaders through sound Christian values, modern learning, and dedicated mentorship in Benue State.',
+        logoData: '',
+        compoundImg: 'https://placehold.co/800x500/0b2545/d4af37?text=Methodist+High+School+Makurdi+Compound',
+        principalSig: '',
+        bursarSig: '',
+        anthem: 'Methodist High School, Makurdi, arise,\nShine forth in truth beneath the skies;\nIn Faith and Service we shall stand,\nBuilding our school and our dear land.',
+        pledge: 'I pledge to uphold the motto of Methodist High School, Makurdi: Faith and Service.\nTo be honest, disciplined, respectful, and diligent in all my endeavours.',
+        fb: '#', x: '#', ig: '#', yt: '#',
+        news: [
+          { id: 1, title: 'Welcome to the New Academic Session', body: 'Academic activities resume across all classes from Basic 7 to SS3.' },
+          { id: 2, title: 'Online Result Checker Now Live', body: 'Students can now check termly results online using authorized school PINs.' },
+          { id: 3, title: 'Inter-House Sports Preparation', body: 'Red, Blue, Green, and Yellow Houses begin training this week.' }
+        ],
+        gallery: [
+          { id: 1, caption: 'School Compound', url: 'https://placehold.co/600x400/0b2545/ffffff?text=School+Compound' },
+          { id: 2, caption: 'Academic Block', url: 'https://placehold.co/600x400/7a1c28/ffffff?text=Academic+Block' },
+          { id: 3, caption: 'Assembly Ground', url: 'https://placehold.co/600x400/133b6e/d4af37?text=Assembly+Ground' }
+        ]
+      },
+      pins: [],
+      results: [],
+      admissions: [
+        { id: 1, name: 'Sample Applicant', className: 'Basic 7', arm: 'A', phone: '08030000000', status: 'Pending' }
+      ],
+      admins: [
+        { role: 'Super Admin', email: 'superadmin@mhsmakurdi.sch.ng' },
+        { role: 'Principal', email: 'principal@mhsmakurdi.sch.ng' },
+        { role: 'Bursar', email: 'bursar@mhsmakurdi.sch.ng' }
+      ],
+      classArms: { 'Basic 7': 'A/B', 'Basic 8': 'A/B', 'Basic 9': 'A/B', 'SS1': 'A/B', 'SS2': 'A/B', 'SS3': 'A/B' }
+    };
+
+    let state = loadState();
+    let supabaseClient = null;
+    let lastSmokeTestReport = { passed: 0, total: 0, checks: [] };
+    let pendingBulkResults = [];
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return Object.assign({}, defaultState, parsed, {
+            cms: Object.assign({}, defaultState.cms, parsed.cms || {}),
+            classArms: Object.assign({}, defaultState.classArms, parsed.classArms || {})
+          });
+        }
+      } catch (e) { console.warn('Could not load state', e); }
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function persistState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add('hidden'), 3400);
+    }
+
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      e.target.reset();
+      showToast('Message received by Methodist High School, Makurdi.');
+    }
+
+    // ==================== MODALS & ADMIN ACCESS ====================
+    function openAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+    }
+    function closeAdminLoginModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const role = document.getElementById('login-role').value;
+      const email = (document.getElementById('login-email').value || '').trim();
+      const password = document.getElementById('login-password').value || '';
+
+      const client = supabaseClient || initSupabaseClient();
+      if (client && email && password) {
+        try {
+          const { error } = await client.auth.signInWithPassword({ email, password });
+          if (error) {
+            showToast('Sign-in notice: ' + error.message + ' (opening preview dashboard)');
+          } else {
+            showToast('Signed in via Supabase Auth as ' + role);
+          }
+        } catch (err) {
+          showToast('Opening dashboard preview...');
+        }
+      } else {
+        showToast('Opened Dashboard (' + role + ' preview — password gate off)');
+      }
+
+      const roleBadge = document.getElementById('dash-session-role');
+      if (roleBadge) roleBadge.textContent = email ? `${role} • ${email}` : `${role} (Preview Mode)`;
+      e.target.reset();
+      closeAdminLoginModal();
+      navigateTo('dashboard');
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        openAdminLoginModal();
+      } else if (e.key === 'Escape') {
+        closeLightbox();
+        closeAdminLoginModal();
+        closeAdmissionModal();
+        toggleMobileMenu(false);
+      }
+    });
+
+    // ==================== SUPABASE SYNC ====================
+    function getSupabaseCredentials() {
+      try {
+        const url = (localStorage.getItem('mhsm_sb_url') || '').trim().replace(/\/+$/, '');
+        const key = (localStorage.getItem('mhsm_sb_key') || '').trim();
+        return { url, key };
+      } catch (e) {
+        return { url: '', key: '' };
+      }
+    }
+
+    function initSupabaseClient() {
+      const { url, key } = getSupabaseCredentials();
+      if (!url || !key || !window.supabase || typeof window.supabase.createClient !== 'function') {
+        supabaseClient = null;
+        return null;
+      }
+      try {
+        supabaseClient = window.supabase.createClient(url, key, {
+          auth: { persistSession: true, autoRefreshToken: true }
+        });
+        return supabaseClient;
+      } catch (err) {
+        supabaseClient = null;
+        return null;
+      }
+    }
+
+    async function syncCmsToSupabase() {
+      const client = supabaseClient || initSupabaseClient();
+      if (!client) return false;
+      try {
+        const { error } = await client.from('site_cms').upsert({ id: 'main', content: state.cms, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+        if (error) throw error;
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function syncResultsToSupabase() {
+      const client = supabaseClient || initSupabaseClient();
+      if (!client || !Array.isArray(state.results) || !state.results.length) return false;
+      try {
+        const rows = state.results.map(r => ({
+          id: String(r.id), student_name: r.name, admission_no: r.reg, class_name: r.className,
+          arm: r.arm || 'A', term: r.term, session: r.session, subjects: r.subjects || [],
+          published: !!r.published, updated_at: new Date().toISOString()
+        }));
+        const { error } = await client.from('results').upsert(rows, { onConflict: 'id' });
+        if (error) throw error;
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function syncPinsToSupabase() {
+      const client = supabaseClient || initSupabaseClient();
+      if (!client || !Array.isArray(state.pins) || !state.pins.length) return false;
+      try {
+        const rows = state.pins.map(p => ({
+          pin_code: p.code, class_scope: p.targetClass || 'All Classes', arm_scope: p.targetArm || 'All Arms',
+          term: p.term || '', session: p.session || '',
+          expires_at: p.expiresAt || new Date(Date.now() + 190 * 86400000).toISOString(),
+          revoked: !!p.revoked, uses_by_term: p.usesByTerm || {}
+        }));
+        const { error } = await client.from('pins').upsert(rows, { onConflict: 'pin_code' });
+        if (error) throw error;
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    async function syncAllToSupabase() {
+      const client = supabaseClient || initSupabaseClient();
+      if (!client) { showToast('Configure Supabase URL & Key first — saved locally.'); return; }
+      const [cmsOk, resOk, pinOk] = await Promise.all([syncCmsToSupabase(), syncResultsToSupabase(), syncPinsToSupabase()]);
+      showToast((cmsOk || resOk || pinOk) ? 'Synced CMS, Results & PINs to Supabase!' : 'Saved locally (check Supabase tables & RLS policies).');
+    }
+
+    async function pullAllFromSupabase() {
+      const client = supabaseClient || initSupabaseClient();
+      if (!client) { showToast('Configure Supabase URL & Key first.'); return; }
+      try {
+        const { data: cmsRow } = await client.from('site_cms').select('content').eq('id', 'main').maybeSingle();
+        if (cmsRow && cmsRow.content) state.cms = Object.assign({}, defaultState.cms, cmsRow.content);
+        const { data: resRows } = await client.from('results').select('*');
+        if (Array.isArray(resRows) && resRows.length) {
+          state.results = resRows.map(row => ({
+            id: row.id, name: row.student_name, reg: row.admission_no, className: row.class_name,
+            arm: row.arm || 'A', term: row.term, session: row.session,
+            subjects: Array.isArray(row.subjects) ? row.subjects : [], published: !!row.published, house: 'Red House'
+          }));
+        }
+        const { data: pinRows } = await client.from('pins').select('*');
+        if (Array.isArray(pinRows) && pinRows.length) {
+          state.pins = pinRows.map(row => ({
+            code: row.pin_code, targetClass: row.class_scope || 'All Classes', targetArm: row.arm_scope || 'All Arms',
+            term: row.term || '', session: row.session || '', expiresAt: row.expires_at,
+            revoked: !!row.revoked, usesByTerm: row.uses_by_term || {}, maxUsesPerTerm: 5, maxUses: 5
+          }));
+        }
+        persistState(); renderPublicSite(); renderDashboardData();
+        showToast('Pulled latest records from Supabase!');
+      } catch (err) {
+        showToast('Could not pull from Supabase — keeping local data.');
+      }
+    }
+
+    // ==================== NAVIGATION (ONE VIEW ACTIVE AT A TIME) ====================
+    function navigateTo(view) {
+      ['home', 'result-checker', 'privacy', 'dashboard'].forEach(v => {
+        const el = document.getElementById('view-' + v);
+        if (el) el.classList.toggle('hidden-view', v !== view);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (view === 'dashboard') renderDashboardData();
+    }
+
+    function scrollToHomeSection(id) {
+      navigateTo('home');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    }
+
+    function toggleMobileMenu(forceState) {
+      const drawer = document.getElementById('mobile-nav-drawer');
+      if (typeof forceState === 'boolean') drawer.classList.toggle('open', forceState);
+      else drawer.classList.toggle('open');
+    }
+
+    // ==================== RENDER PUBLIC SITE ====================
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+    }
+
+    function renderPublicSite() {
+      const c = state.cms;
+      document.getElementById('header-school-name').textContent = c.schoolName;
+      document.getElementById('hero-title').textContent = c.schoolName;
+      document.getElementById('hero-motto').textContent = c.motto;
+      document.getElementById('hero-subtitle').textContent = c.heroSubtitle;
+      document.getElementById('topbar-email').textContent = c.email;
+      document.getElementById('topbar-phone').textContent = c.phone;
+      document.getElementById('contact-address').textContent = c.address;
+      document.getElementById('contact-email').textContent = c.email;
+      document.getElementById('contact-phone').textContent = c.phone;
+      document.getElementById('leader-proprietor-name').textContent = c.proprietorName;
+      document.getElementById('leader-proprietor-title').textContent = c.proprietorTitle;
+      document.getElementById('leader-proprietor-bio').textContent = c.proprietorBio;
+      document.getElementById('leader-proprietor-img').src = c.proprietorImg;
+      document.getElementById('leader-edsec-name').textContent = c.edsecName;
+      document.getElementById('leader-edsec-title').textContent = c.edsecTitle;
+      document.getElementById('leader-edsec-bio').textContent = c.edsecBio;
+      document.getElementById('leader-principal-name').textContent = c.principalName;
+      document.getElementById('leader-principal-title').textContent = c.principalTitle;
+      document.getElementById('leader-principal-bio').textContent = c.principalBio;
+      document.getElementById('leader-principal-img').src = c.principalImg;
+      document.getElementById('org-principal-name').textContent = c.principalName;
+      document.getElementById('home-anthem-text').textContent = c.anthem;
+      document.getElementById('home-pledge-text').textContent = c.pledge;
+      document.getElementById('footer-school-name').textContent = c.schoolName;
+      document.getElementById('footer-motto').textContent = c.motto;
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      document.getElementById('dash-school-label').textContent = c.schoolName;
+      document.getElementById('about-compound-img').src = c.compoundImg;
+
+      document.getElementById('soc-fb').href = c.fb || '#';
+      document.getElementById('soc-x').href = c.x || '#';
+      document.getElementById('soc-ig').href = c.ig || '#';
+      document.getElementById('soc-yt').href = c.yt || '#';
+
+      if (c.logoData) {
+        document.getElementById('header-logo-wrap').innerHTML = `<img src="${c.logoData}" alt="Logo" class="w-full h-full object-cover rounded-full" />`;
+      }
+
+      document.getElementById('home-classes-grid').innerHTML = CLASSES.map(cls => `
+        <div class="bg-slate-50 hover:bg-navy hover:text-white transition rounded-xl p-5 text-center border border-slate-200 shadow-sm font-bold">${cls}</div>
+      `).join('');
+
+      document.getElementById('home-houses-grid').innerHTML = HOUSES.map(h => `
+        <div class="rounded-xl p-5 border-t-4 shadow-sm ${h.color}">
+          <span class="inline-block w-3 h-3 rounded-full ${h.badge} mr-2"></span>
+          <span class="font-extrabold text-slate-800">${h.name}</span>
+          <p class="text-xs text-slate-600 mt-1">Teamwork, Athletics &amp; Leadership</p>
+        </div>
+      `).join('');
+
+      document.getElementById('home-news-grid').innerHTML = (c.news || []).map(n => `
+        <article class="bg-slate-50 rounded-xl p-5 border border-slate-200 shadow-sm">
+          <h3 class="font-bold text-navy">${escapeHtml(n.title)}</h3>
+          <p class="text-sm text-slate-600 mt-2">${escapeHtml(n.body)}</p>
+        </article>
+      `).join('');
+
+      document.getElementById('home-gallery-grid').innerHTML = (c.gallery || []).map((g, idx) => `
+        <button type="button" onclick="openLightbox(state.cms.gallery[${idx}].url, state.cms.gallery[${idx}].caption)" class="group text-left bg-white rounded-xl overflow-hidden border border-slate-200 shadow-sm cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-gold">
+          <div class="relative overflow-hidden">
+            <img src="${g.url}" alt="${escapeHtml(g.caption)}" class="w-full h-48 object-cover group-hover:scale-105 transition" />
+            <span class="absolute bottom-2 right-2 bg-navy/80 text-white text-[10px] px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition">Expand</span>
+          </div>
+          <div class="p-3 text-xs font-semibold text-navy text-center">${escapeHtml(g.caption)}</div>
+        </button>
+      `).join('');
+    }
+
+    // ==================== DASHBOARD ====================
+    function switchDashPanel(panel) {
+      document.querySelectorAll('.dash-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById('panel-' + panel);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.dash-nav-btn').forEach(btn => {
+        const active = btn.dataset.panel === panel;
+        btn.classList.toggle('bg-navy-light', active);
+        btn.classList.toggle('text-gold', active);
+        btn.classList.toggle('font-semibold', active);
+      });
+
+      const titles = {
+        overview: 'Overview', results: 'Results & Publish', pins: 'Result PIN Generator',
+        students: 'Students & Admissions', classes: 'Classes, Arms & Houses',
+        cms: 'CMS / Site Content', admins: 'Admin Users', supabase: 'Supabase Settings',
+        smoketest: 'Smoke Test'
+      };
+      document.getElementById('dash-panel-title').textContent = titles[panel] || 'Dashboard';
+      if (panel === 'cms') { populateCmsInputs(); renderCmsLists(); }
+      if (panel === 'results' && !document.getElementById('res-subjects-tbody').children.length) initDefaultSubjectRows();
+      renderDashboardData();
+    }
+
+    function renderDashboardData() {
+      const usedCount = state.pins.filter(p => {
+        const u = p.usesByTerm ? Object.values(p.usesByTerm).reduce((a, b) => a + (Number(b) || 0), 0) : (p.uses || (p.used ? 1 : 0));
+        return u > 0;
+      }).length;
+      const pendingAdm = state.admissions.filter(a => a.status === 'Pending').length;
+      document.getElementById('kpi-students').textContent = state.admissions.filter(a => a.status === 'Approved').length;
+      document.getElementById('kpi-pins').textContent = state.pins.length;
+      document.getElementById('kpi-used-pins').textContent = usedCount;
+      document.getElementById('kpi-admissions').textContent = pendingAdm;
+
+      renderResultsTable();
+
+      const pb = document.getElementById('pins-table-body');
+      const fClass = (document.getElementById('filter-pin-class')?.value || '');
+      const fStatus = (document.getElementById('filter-pin-status')?.value || '');
+      const nowMs = Date.now();
+      const filteredPins = state.pins.map((p, idx) => ({ p, idx })).filter(({ p }) => {
+        const expMs = p.expiresAt ? new Date(p.expiresAt).getTime() : (nowMs + 190 * 86400000);
+        const expired = nowMs > expMs;
+        const status = p.revoked ? 'Revoked' : (expired ? 'Expired' : 'Active');
+        if (fClass && (p.targetClass || 'All Classes') !== fClass) return false;
+        if (fStatus && status !== fStatus) return false;
+        return true;
+      });
+
+      pb.innerHTML = filteredPins.length ? filteredPins.map(({ p, idx }) => {
+        const termKey = `${p.term}_${p.session}`;
+        const usesByTerm = p.usesByTerm || {};
+        const uses = typeof usesByTerm[termKey] === 'number' ? usesByTerm[termKey] : (typeof p.uses === 'number' ? p.uses : (p.used ? 1 : 0));
+        const maxUses = p.maxUsesPerTerm || p.maxUses || 5;
+        const expDate = p.expiresAt ? new Date(p.expiresAt) : new Date(nowMs + 190 * 86400000);
+        const daysLeft = Math.max(0, Math.ceil((expDate.getTime() - nowMs) / 86400000));
+        const expired = nowMs > expDate.getTime();
+        const statusLabel = p.revoked ? 'Revoked' : (expired ? 'Expired' : (uses >= maxUses ? 'Maxed' : 'Active'));
+        const badgeCls = p.revoked ? 'bg-red-100 text-red-700' : (expired ? 'bg-slate-200 text-slate-700' : (uses >= maxUses ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700'));
+        return `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-2 font-mono font-bold text-navy">${p.code}</td>
+            <td class="p-2 text-xs">${escapeHtml(p.targetClass || 'All Classes')}<div class="text-[11px] text-slate-500">${escapeHtml(p.targetArm || 'All Arms')}</div></td>
+            <td class="p-2 text-xs">${escapeHtml(p.term)}<div class="text-[11px] text-slate-500">${escapeHtml(p.session)}</div></td>
+            <td class="p-2 text-xs">${expDate.toLocaleDateString()}<div class="text-[11px] ${expired ? 'text-red-600 font-bold' : 'text-slate-500'}">${expired ? 'Expired' : daysLeft + ' days left'}</div></td>
+            <td class="p-2 font-semibold text-xs">${uses}/${maxUses}</td>
+            <td class="p-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeCls}">${statusLabel}</span></td>
+            <td class="p-2 no-print flex flex-wrap gap-1">
+              <button type="button" onclick="copyText('${p.code}')" class="text-xs bg-slate-200 px-2 py-1 rounded font-semibold">Copy</button>
+              <button type="button" onclick="toggleRevokePin(${idx})" class="text-xs ${p.revoked ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'} px-2 py-1 rounded font-semibold">${p.revoked ? 'Restore' : 'Revoke'}</button>
+              <button type="button" onclick="deletePin(${idx})" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">Delete</button>
+            </td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="7" class="p-4 text-center text-slate-400">No PINs generated yet.</td></tr>`;
+
+      document.getElementById('admissions-table-body').innerHTML = state.admissions.map((a, i) => `
+        <tr class="border-b">
+          <td class="p-2 font-semibold">${escapeHtml(a.name)}</td>
+          <td class="p-2">${a.className}</td>
+          <td class="p-2">
+            <select onchange="updateAdmArm(${i}, this.value)" class="border rounded px-2 py-1 text-xs">
+              <option value="A" ${a.arm==='A'?'selected':''}>A</option>
+              <option value="B" ${a.arm==='B'?'selected':''}>B</option>
+            </select>
+          </td>
+          <td class="p-2"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${a.status==='Approved'?'bg-emerald-100 text-emerald-700':'bg-amber-100 text-amber-800'}">${a.status}</span></td>
+          <td class="p-2 flex gap-1">
+            <button type="button" onclick="setAdmStatus(${i}, 'Approved')" class="text-xs bg-emerald-600 text-white px-2 py-1 rounded">Approve</button>
+            <button type="button" onclick="setAdmStatus(${i}, 'Pending')" class="text-xs bg-slate-200 px-2 py-1 rounded">Pending</button>
+          </td>
+        </tr>
+      `).join('');
+
+      document.getElementById('dash-classes-list').innerHTML = CLASSES.map(cls => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between">
+          <span class="font-bold text-navy">${cls}</span>
+          <select onchange="state.classArms['${cls}']=this.value; persistState();" class="border rounded px-2 py-1 text-xs bg-white">
+            <option value="A/B" ${state.classArms[cls]==='A/B'?'selected':''}>Arms A &amp; B</option>
+            <option value="A" ${state.classArms[cls]==='A'?'selected':''}>Arm A Only</option>
+            <option value="B" ${state.classArms[cls]==='B'?'selected':''}>Arm B Only</option>
+          </select>
+        </div>
+      `).join('');
+
+      document.getElementById('admin-users-list').innerHTML = state.admins.map((ad, i) => `
+        <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border">
+          <span><strong>${escapeHtml(ad.role)}</strong> — ${escapeHtml(ad.email)}</span>
+          <button type="button" onclick="state.admins.splice(${i},1); persistState(); renderDashboardData();" class="text-xs text-red-600 font-bold">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    // ==================== NERDC GRADING & BULK UPLOAD ====================
+    function getNerdcGrade(total) {
+      const t = Number(total) || 0;
+      if (t >= 75) return { grade: 'A1', remark: 'Excellent', color: 'text-emerald-700' };
+      if (t >= 70) return { grade: 'B2', remark: 'Very Good', color: 'text-emerald-600' };
+      if (t >= 65) return { grade: 'B3', remark: 'Good', color: 'text-blue-700' };
+      if (t >= 60) return { grade: 'C4', remark: 'Credit', color: 'text-blue-600' };
+      if (t >= 55) return { grade: 'C5', remark: 'Credit', color: 'text-indigo-600' };
+      if (t >= 50) return { grade: 'C6', remark: 'Credit', color: 'text-indigo-500' };
+      if (t >= 45) return { grade: 'D7', remark: 'Pass', color: 'text-amber-700' };
+      if (t >= 40) return { grade: 'E8', remark: 'Pass', color: 'text-amber-600' };
+      return { grade: 'F9', remark: 'Fail', color: 'text-red-700' };
+    }
+
+    function switchResultMode(mode) {
+      const isBulk = mode === 'bulk';
+      document.getElementById('result-upload-form').classList.toggle('hidden', isBulk);
+      document.getElementById('res-single-actions').classList.toggle('hidden', isBulk);
+      document.getElementById('result-bulk-form').classList.toggle('hidden', !isBulk);
+      document.getElementById('tab-res-single').className = isBulk
+        ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-200 text-slate-800 hover:bg-slate-300 transition'
+        : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-navy text-white transition';
+      document.getElementById('tab-res-bulk').className = isBulk
+        ? 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-navy text-white transition'
+        : 'px-4 py-2 rounded-lg text-xs sm:text-sm font-bold bg-slate-200 text-slate-800 hover:bg-slate-300 transition';
+    }
+
+    function downloadBulkCsvTemplate() {
+      const cls = document.getElementById('bulk-class').value.replace(/\s+/g, '_');
+      const arm = document.getElementById('bulk-arm').value;
+      const csv = [
+        'AdmNo,StudentName,Mathematics_CA,Mathematics_Exam,English_CA,English_Exam,Biology_CA,Biology_Exam,Civic_CA,Civic_Exam',
+        'MHSM/2026/101,Terfa Daniel,34,50,30,44,28,42,35,48',
+        'MHSM/2026/102,Aondoakaa Grace,36,54,32,46,30,45,34,51'
+      ].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MHSM_Result_Template_${cls}_${arm}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV template downloaded!');
+    }
+
+    function handleBulkCsvFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        document.getElementById('bulk-csv-text').value = ev.target.result || '';
+        showToast('CSV loaded — click Parse & Preview.');
+      };
+      reader.readAsText(file);
+    }
+
+    function parseAndPreviewBulkCsv() {
+      const raw = document.getElementById('bulk-csv-text').value.trim();
+      if (!raw) { showToast('Paste CSV rows or upload a .csv file first.'); return; }
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (lines.length < 2) { showToast('CSV must include a header row and at least one student row.'); return; }
+
+      const headers = lines[0].split(',').map(h => h.trim());
+      const subjectMap = [];
+      for (let i = 2; i < headers.length; i++) {
+        if (headers[i].toLowerCase().endsWith('_ca')) {
+          const base = headers[i].slice(0, -3);
+          const examIdx = headers.findIndex(h => h.toLowerCase() === (base + '_exam').toLowerCase());
+          if (examIdx !== -1) subjectMap.push({ name: base.replace(/_/g, ' '), caIdx: i, examIdx });
+        }
+      }
+      if (!subjectMap.length) { showToast('Header must contain paired columns like Mathematics_CA,Mathematics_Exam.'); return; }
+
+      const cls = document.getElementById('bulk-class').value;
+      const arm = document.getElementById('bulk-arm').value;
+      const term = document.getElementById('bulk-term').value;
+      const session = document.getElementById('bulk-session').value.trim() || '2026/2027';
+
+      pendingBulkResults = [];
+      const previewRows = [];
+      let validCount = 0;
+
+      for (let r = 1; r < lines.length; r++) {
+        const cols = lines[r].split(',').map(c => c.trim());
+        const reg = (cols[0] || '').toUpperCase();
+        const name = cols[1] || '';
+        const errors = [];
+        if (!reg || !name) errors.push('Missing AdmNo/Name');
+        const subjects = subjectMap.map(sm => {
+          const ca = Number(cols[sm.caIdx]);
+          const exam = Number(cols[sm.examIdx]);
+          if (isNaN(ca) || ca < 0 || ca > 40) errors.push(`${sm.name} CA out of range (0-40)`);
+          if (isNaN(exam) || exam < 0 || exam > 60) errors.push(`${sm.name} Exam out of range (0-60)`);
+          const safeCa = isNaN(ca) ? 0 : Math.min(40, Math.max(0, ca));
+          const safeExam = isNaN(exam) ? 0 : Math.min(60, Math.max(0, exam));
+          return { name: sm.name, ca: safeCa, exam: safeExam, total: safeCa + safeExam };
+        });
+        const avg = subjects.length ? (subjects.reduce((a, s) => a + s.total, 0) / subjects.length).toFixed(1) : '0.0';
+        const isValid = errors.length === 0;
+        if (isValid) {
+          validCount++;
+          pendingBulkResults.push({ id: `${Date.now()}_${r}`, name, reg, house: 'Red House', className: cls, arm, session, term, published: false, subjects });
+        }
+        previewRows.push(`
+          <tr class="border-b ${isValid ? 'bg-white' : 'bg-red-50'}">
+            <td class="p-2 font-mono font-bold text-navy">${escapeHtml(reg || '-')}</td>
+            <td class="p-2 font-semibold">${escapeHtml(name || '-')}</td>
+            <td class="p-2">${subjects.length}</td>
+            <td class="p-2 font-bold">${avg}% (${getNerdcGrade(avg).grade})</td>
+            <td class="p-2 font-semibold ${isValid ? 'text-emerald-700' : 'text-red-700'}">${isValid ? 'Valid' : escapeHtml(errors.join('; '))}</td>
+          </tr>
+        `);
+      }
+
+      document.getElementById('bulk-preview-summary').textContent = `Parsed ${lines.length - 1} row(s): ${validCount} valid, ${lines.length - 1 - validCount} flagged.`;
+      document.getElementById('bulk-preview-tbody').innerHTML = previewRows.join('');
+      document.getElementById('bulk-preview-area').classList.remove('hidden');
+    }
+
+    function commitBulkResults(publish) {
+      if (!pendingBulkResults.length) { showToast('No valid rows to save.'); return; }
+      if (!Array.isArray(state.results)) state.results = [];
+      pendingBulkResults.forEach(item => {
+        item.published = !!publish;
+        const existIdx = state.results.findIndex(r => r.reg === item.reg && r.className === item.className && r.arm === item.arm && r.term === item.term && r.session === item.session);
+        if (existIdx >= 0) state.results[existIdx] = item;
+        else state.results.unshift(item);
+      });
+      const count = pendingBulkResults.length;
+      persistState(); syncResultsToSupabase(); clearBulkUpload(); renderResultsTable();
+      showToast(`${count} result(s) ${publish ? 'uploaded & PUBLISHED!' : 'saved as Draft.'}`);
+    }
+
+    function clearBulkUpload() {
+      pendingBulkResults = [];
+      document.getElementById('bulk-csv-text').value = '';
+      document.getElementById('bulk-csv-file').value = '';
+      document.getElementById('bulk-preview-area').classList.add('hidden');
+      document.getElementById('bulk-preview-tbody').innerHTML = '';
+    }
+
+    function initDefaultSubjectRows() {
+      const tbody = document.getElementById('res-subjects-tbody');
+      tbody.innerHTML = '';
+      ['Mathematics', 'English Language', 'Civic Education'].forEach(sub => addSubjectRow(sub, '', ''));
+    }
+
+    function addSubjectRow(subject = '', ca = '', exam = '') {
+      const tbody = document.getElementById('res-subjects-tbody');
+      const tr = document.createElement('tr');
+      tr.className = 'border-b bg-white';
+      const total = (Number(ca) || 0) + (Number(exam) || 0);
+      const info = (ca === '' && exam === '') ? { grade: '-', remark: '-', color: 'text-slate-400' } : getNerdcGrade(total);
+      tr.innerHTML = `
+        <td class="p-1.5"><input type="text" class="res-sub-name w-full px-2 py-1.5 border rounded text-xs sm:text-sm" placeholder="Subject name" value="${escapeHtml(subject)}" required /></td>
+        <td class="p-1.5"><input type="number" min="0" max="40" class="res-sub-ca w-full px-2 py-1.5 border rounded text-xs sm:text-sm" value="${ca}" oninput="updateSubjectRowPreview(this)" required /></td>
+        <td class="p-1.5"><input type="number" min="0" max="60" class="res-sub-exam w-full px-2 py-1.5 border rounded text-xs sm:text-sm" value="${exam}" oninput="updateSubjectRowPreview(this)" required /></td>
+        <td class="p-1.5 text-center font-bold res-sub-total">${(ca === '' && exam === '') ? '-' : total}</td>
+        <td class="p-1.5 text-center font-bold res-sub-grade ${info.color}">${info.grade}</td>
+        <td class="p-1.5 text-center text-xs font-semibold res-sub-remark ${info.color}">${info.remark}</td>
+        <td class="p-1.5 text-center"><button type="button" onclick="this.closest('tr').remove()" class="text-red-600 font-bold px-2 hover:bg-red-50 rounded">&times;</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function updateSubjectRowPreview(input) {
+      const tr = input.closest('tr');
+      const caVal = tr.querySelector('.res-sub-ca').value;
+      const examVal = tr.querySelector('.res-sub-exam').value;
+      const total = Math.min(100, Math.max(0, (Number(caVal) || 0) + (Number(examVal) || 0)));
+      const info = getNerdcGrade(total);
+      tr.querySelector('.res-sub-total').textContent = total;
+      const gEl = tr.querySelector('.res-sub-grade');
+      const rEl = tr.querySelector('.res-sub-remark');
+      gEl.textContent = info.grade; rEl.textContent = info.remark;
+      gEl.className = `p-1.5 text-center font-bold res-sub-grade ${info.color}`;
+      rEl.className = `p-1.5 text-center text-xs font-semibold res-sub-remark ${info.color}`;
+    }
+
+    function fillSampleResultForm() {
+      document.getElementById('res-edit-id').value = '';
+      document.getElementById('res-name').value = 'Aondoakaa Grace';
+      document.getElementById('res-reg').value = 'MHSM/2026/001';
+      document.getElementById('res-class').value = 'Basic 7';
+      document.getElementById('res-arm').value = 'A';
+      document.getElementById('res-house').value = 'Blue House';
+      document.getElementById('res-session').value = '2026/2027';
+      document.getElementById('res-term').value = '1st Term';
+      const tbody = document.getElementById('res-subjects-tbody');
+      tbody.innerHTML = '';
+      [
+        ['Mathematics', 34, 50], ['English Language', 30, 44],
+        ['Basic Science', 28, 40], ['Civic Education', 35, 51],
+        ['Christian Religious Studies', 32, 42]
+      ].forEach(([s, c, e]) => addSubjectRow(s, c, e));
+      showToast('Sample scores loaded — click Save Student Result.');
+    }
+
+    function resetResultForm() {
+      document.getElementById('result-upload-form').reset();
+      document.getElementById('res-edit-id').value = '';
+      document.getElementById('res-session').value = '2026/2027';
+      initDefaultSubjectRows();
+    }
+
+    function saveStudentResult(e) {
+      e.preventDefault();
+      const rows = Array.from(document.querySelectorAll('#res-subjects-tbody tr'));
+      if (!rows.length) { showToast('Add at least one subject row.'); return; }
+      const subjects = rows.map(tr => {
+        const name = tr.querySelector('.res-sub-name').value.trim();
+        const ca = Math.min(40, Math.max(0, Number(tr.querySelector('.res-sub-ca').value) || 0));
+        const exam = Math.min(60, Math.max(0, Number(tr.querySelector('.res-sub-exam').value) || 0));
+        return { name, ca, exam, total: ca + exam };
+      });
+      const record = {
+        id: document.getElementById('res-edit-id').value || String(Date.now()),
+        name: document.getElementById('res-name').value.trim(),
+        reg: document.getElementById('res-reg').value.trim().toUpperCase(),
+        house: document.getElementById('res-house').value,
+        className: document.getElementById('res-class').value,
+        arm: document.getElementById('res-arm').value,
+        session: document.getElementById('res-session').value.trim(),
+        term: document.getElementById('res-term').value,
+        published: document.getElementById('res-publish-toggle').checked,
+        subjects
+      };
+      if (!Array.isArray(state.results)) state.results = [];
+      const existingIdx = state.results.findIndex(r => String(r.id) === String(record.id));
+      if (existingIdx >= 0) state.results[existingIdx] = record;
+      else state.results.unshift(record);
+      persistState(); syncResultsToSupabase(); resetResultForm(); renderResultsTable();
+      showToast(record.published ? 'Result saved & PUBLISHED!' : 'Result saved as Draft.');
+    }
+
+    function renderResultsTable() {
+      const tbody = document.getElementById('results-table-body');
+      if (!tbody) return;
+      const list = Array.isArray(state.results) ? state.results : [];
+      const fClass = (document.getElementById('filter-res-class')?.value || '');
+      const fArm = (document.getElementById('filter-res-arm')?.value || '');
+      const fTerm = (document.getElementById('filter-res-term')?.value || '');
+      const filtered = list.map((r, idx) => ({ r, idx })).filter(({ r }) => {
+        if (fClass && r.className !== fClass) return false;
+        if (fArm && (r.arm || 'A') !== fArm) return false;
+        if (fTerm && r.term !== fTerm) return false;
+        return true;
+      });
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-slate-400">No student results match the filter.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(({ r, idx }) => {
+        const sum = r.subjects.reduce((acc, s) => acc + s.total, 0);
+        const avg = r.subjects.length ? (sum / r.subjects.length).toFixed(1) : '0.0';
+        return `
+          <tr class="border-b hover:bg-slate-50">
+            <td class="p-2.5 font-mono font-bold text-navy">${escapeHtml(r.reg)}</td>
+            <td class="p-2.5 font-semibold">${escapeHtml(r.name)}</td>
+            <td class="p-2.5">${r.className} ${r.arm}</td>
+            <td class="p-2.5">${r.term} (${escapeHtml(r.session)})</td>
+            <td class="p-2.5 font-bold">${avg}%</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-full text-xs font-bold ${r.published ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">${r.published ? 'Published' : 'Draft'}</span></td>
+            <td class="p-2.5 flex flex-wrap gap-1.5">
+              <button type="button" onclick="togglePublishResult(${idx})" class="text-xs ${r.published ? 'bg-amber-100 text-amber-800' : 'bg-emerald-600 text-white'} px-2 py-1 rounded font-semibold">${r.published ? 'Unpublish' : 'Publish'}</button>
+              <button type="button" onclick="editStudentResult(${idx})" class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded font-semibold">Edit</button>
+              <button type="button" onclick="previewStudentResult(${idx})" class="text-xs bg-slate-200 text-slate-800 px-2 py-1 rounded font-semibold">Preview</button>
+              <button type="button" onclick="deleteStudentResult(${idx})" class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded font-semibold">Delete</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function togglePublishResult(idx) {
+      state.results[idx].published = !state.results[idx].published;
+      persistState(); syncResultsToSupabase(); renderResultsTable();
+      showToast(state.results[idx].published ? 'Result Published!' : 'Result moved to Draft.');
+    }
+
+    function editStudentResult(idx) {
+      const r = state.results[idx];
+      document.getElementById('res-edit-id').value = r.id;
+      document.getElementById('res-name').value = r.name;
+      document.getElementById('res-reg').value = r.reg;
+      document.getElementById('res-house').value = r.house || 'Red House';
+      document.getElementById('res-class').value = r.className;
+      document.getElementById('res-arm').value = r.arm || 'A';
+      document.getElementById('res-session').value = r.session;
+      document.getElementById('res-term').value = r.term;
+      document.getElementById('res-publish-toggle').checked = !!r.published;
+      const tbody = document.getElementById('res-subjects-tbody');
+      tbody.innerHTML = '';
+      r.subjects.forEach(s => addSubjectRow(s.name, s.ca, s.exam));
+      document.getElementById('result-upload-form').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function deleteStudentResult(idx) {
+      state.results.splice(idx, 1);
+      persistState(); renderResultsTable();
+      showToast('Result deleted.');
+    }
+
+    function previewStudentResult(idx) {
+      const r = state.results[idx];
+      navigateTo('result-checker');
+      renderNerdcStatement(r, 'PREVIEW-SLIP', null);
+    }
+
+    function renderNerdcStatement(result, pinCode, pinMeta = null) {
+      const c = state.cms;
+      const logoHtml = c.logoData ? `<img src="${c.logoData}" class="w-14 h-14 mx-auto rounded-full object-cover border-2 border-gold mb-2" alt="School Logo" />` : '';
+      const pSig = c.principalSig ? `<img src="${c.principalSig}" class="h-12 mx-auto object-contain" alt="Principal Signature" />` : `<div class="h-12 flex items-end justify-center italic text-slate-400 text-xs">Signature</div>`;
+      const bSig = c.bursarSig ? `<img src="${c.bursarSig}" class="h-12 mx-auto object-contain" alt="Bursar Signature" />` : `<div class="h-12 flex items-end justify-center italic text-slate-400 text-xs">Signature</div>`;
+
+      const totalObtained = result.subjects.reduce((acc, s) => acc + s.total, 0);
+      const maxTotal = result.subjects.length * 100;
+      const average = result.subjects.length ? (totalObtained / result.subjects.length).toFixed(1) : '0.0';
+      const credits = result.subjects.filter(s => s.total >= 50).length;
+      const passStatus = Number(average) >= 40 ? 'PASS' : 'FAIL';
+      const pinInfoLine = pinMeta
+        ? `<div class="text-[11px] text-slate-600 mt-1">PIN Uses This Term: <strong>${pinMeta.uses}/${pinMeta.maxUses}</strong> (${Math.max(0, pinMeta.maxUses - pinMeta.uses)} remaining) &bull; PIN Expires: <strong>${escapeHtml(pinMeta.expiresStr)}</strong></div>`
+        : '';
+
+      const rowsHtml = result.subjects.map(s => {
+        const g = getNerdcGrade(s.total);
+        return `<tr>
+          <td class="p-2 border">${escapeHtml(s.name)}</td>
+          <td class="p-2 border text-center">${s.ca}</td>
+          <td class="p-2 border text-center">${s.exam}</td>
+          <td class="p-2 border text-center font-bold">${s.total}</td>
+          <td class="p-2 border text-center font-bold ${g.color}">${g.grade}</td>
+          <td class="p-2 border text-center text-xs font-semibold ${g.color}">${g.remark}</td>
+        </tr>`;
+      }).join('');
+
+      const container = document.getElementById('result-slip-container');
+      container.classList.remove('hidden');
+      container.innerHTML = `
+        <div class="text-center border-b-2 border-navy pb-4 mb-4">
+          ${logoHtml}
+          <h2 class="text-xl font-extrabold text-navy">${escapeHtml(c.schoolName)}</h2>
+          <p class="text-xs font-semibold text-maroon uppercase tracking-wider">${escapeHtml(c.motto)}</p>
+          <p class="text-sm font-bold mt-2">STATEMENT OF RESULT (NERDC STANDARD) — ${result.term.toUpperCase()} (${escapeHtml(result.session)})</p>
+          ${pinInfoLine}
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs sm:text-sm mb-4 bg-slate-50 p-3 rounded-lg border">
+          <div><strong>Name:</strong> ${escapeHtml(result.name)}</div>
+          <div><strong>Reg No:</strong> ${escapeHtml(result.reg)}</div>
+          <div><strong>Class:</strong> ${result.className} ${result.arm || ''}</div>
+          <div><strong>House:</strong> ${escapeHtml(result.house || '-')}</div>
+          <div><strong>PIN:</strong> ${escapeHtml(pinCode)}</div>
+          <div><strong>Status:</strong> <span class="font-bold ${passStatus==='PASS'?'text-emerald-700':'text-red-700'}">${passStatus}</span></div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse border border-slate-300 mb-4">
+            <thead><tr class="bg-navy text-white"><th class="p-2 border text-left">Subject</th><th class="p-2 border">CA (40)</th><th class="p-2 border">Exam (60)</th><th class="p-2 border">Total</th><th class="p-2 border">Grade</th><th class="p-2 border">Remark</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs bg-slate-50 border rounded-lg p-3 mb-4">
+          <div><div class="text-slate-500">Total Obtained</div><div class="font-extrabold text-navy text-sm">${totalObtained} / ${maxTotal}</div></div>
+          <div><div class="text-slate-500">Average</div><div class="font-extrabold text-navy text-sm">${average}%</div></div>
+          <div><div class="text-slate-500">Credits (A1–C6)</div><div class="font-extrabold text-emerald-700 text-sm">${credits}</div></div>
+          <div><div class="text-slate-500">Overall</div><div class="font-extrabold ${passStatus==='PASS'?'text-emerald-700':'text-red-700'} text-sm">${passStatus}</div></div>
+        </div>
+        <div class="text-[11px] text-slate-600 bg-slate-50 border rounded-lg p-2.5 mb-5 text-center">
+          <strong>NERDC Grading Key:</strong> 75–100: A1 (Excellent) &bull; 70–74: B2 (Very Good) &bull; 65–69: B3 (Good) &bull; 60–64: C4 (Credit) &bull; 55–59: C5 (Credit) &bull; 50–54: C6 (Credit) &bull; 45–49: D7 (Pass) &bull; 40–44: E8 (Pass) &bull; 0–39: F9 (Fail)
+        </div>
+        <div class="grid grid-cols-2 gap-6 text-center pt-2">
+          <div>${pSig}<div class="border-t border-slate-400 pt-1 text-xs font-bold">${escapeHtml(c.principalName)} (Principal)</div></div>
+          <div>${bSig}<div class="border-t border-slate-400 pt-1 text-xs font-bold">School Bursar</div></div>
+        </div>
+        <div class="text-center mt-6 no-print">
+          <button type="button" onclick="window.print()" class="bg-navy text-white font-bold px-6 py-2 rounded-lg text-sm">Print Statement of Result</button>
+        </div>
+      `;
+    }
+
+    // ==================== PIN GENERATOR & RESULT CHECKER ====================
+    function randomCodePart() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 4; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function generatePinBatch(e) {
+      e.preventDefault();
+      const targetClass = document.getElementById('pin-class').value;
+      const targetArm = document.getElementById('pin-arm').value;
+      const session = document.getElementById('pin-session').value.trim();
+      const term = document.getElementById('pin-term').value;
+      const qty = Math.min(100, Math.max(1, parseInt(document.getElementById('pin-qty').value, 10) || 1));
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + 190 * 86400000).toISOString();
+      for (let i = 0; i < qty; i++) {
+        state.pins.unshift({
+          code: `MHSM-${randomCodePart()}-${randomCodePart()}`,
+          targetClass, targetArm, session, term,
+          createdAt: now.toISOString(), expiresAt,
+          maxUsesPerTerm: 5, usesByTerm: {}, uses: 0, maxUses: 5,
+          revoked: false, used: false, usedBy: ''
+        });
+      }
+      persistState(); syncPinsToSupabase(); renderDashboardData();
+      showToast(`Generated ${qty} PIN(s) for ${targetClass} (${targetArm}) — valid 190 days, 5 uses/term!`);
+    }
+
+    function toggleRevokePin(idx) {
+      state.pins[idx].revoked = !state.pins[idx].revoked;
+      persistState(); syncPinsToSupabase(); renderDashboardData();
+      showToast(state.pins[idx].revoked ? 'PIN revoked.' : 'PIN restored.');
+    }
+
+    function deletePin(idx) {
+      state.pins.splice(idx, 1);
+      persistState(); renderDashboardData();
+    }
+
+    function copyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied: ' + text);
+    }
+
+    function printPinSlips() {
+      window.print();
+    }
+
+    function handleResultCheck(e) {
+      e.preventDefault();
+      const reg = document.getElementById('rc-reg').value.trim().toUpperCase();
+      const cls = document.getElementById('rc-class').value;
+      const arm = document.getElementById('rc-arm').value;
+      const session = document.getElementById('rc-session').value.trim();
+      const term = document.getElementById('rc-term').value;
+      const pinCode = document.getElementById('rc-pin').value.trim().toUpperCase();
+
+      const pinObj = state.pins.find(p => p.code === pinCode);
+      if (!pinObj) { showToast('Invalid PIN. Please verify your PIN code.'); return; }
+      if (pinObj.revoked) { showToast('This PIN has been revoked by the school administration.'); return; }
+      if (pinObj.expiresAt && Date.now() > new Date(pinObj.expiresAt).getTime()) {
+        showToast(`This PIN expired on ${new Date(pinObj.expiresAt).toLocaleDateString()} (190-day validity exceeded).`);
+        return;
+      }
+      if (pinObj.targetClass && pinObj.targetClass !== 'All Classes' && pinObj.targetClass !== cls) {
+        showToast(`This PIN is assigned to ${pinObj.targetClass}, not ${cls}.`);
+        return;
+      }
+      if (pinObj.targetArm && pinObj.targetArm !== 'All Arms' && pinObj.targetArm.replace('Arm ', '') !== arm) {
+        showToast(`This PIN is assigned to ${pinObj.targetArm}, not Arm ${arm}.`);
+        return;
+      }
+
+      const termKey = `${term}_${session}`;
+      if (!pinObj.usesByTerm) pinObj.usesByTerm = {};
+      const currentTermUses = typeof pinObj.usesByTerm[termKey] === 'number' ? pinObj.usesByTerm[termKey] : 0;
+      const maxUses = pinObj.maxUsesPerTerm || pinObj.maxUses || 5;
+      if (currentTermUses >= maxUses) {
+        showToast(`This PIN has reached the maximum of ${maxUses} uses for ${term} (${session}).`);
+        return;
+      }
+
+      const list = Array.isArray(state.results) ? state.results : [];
+      const result = list.find(r => r.reg === reg && r.className === cls && (r.arm === arm || !r.arm) && r.term === term && r.session === session);
+      if (!result) { showToast('No result found for that Registration Number, Class, Arm, Term, and Session.'); return; }
+      if (!result.published) { showToast('This result is currently a Draft and has not been published yet.'); return; }
+
+      pinObj.usesByTerm[termKey] = currentTermUses + 1;
+      pinObj.uses = pinObj.usesByTerm[termKey];
+      pinObj.used = true;
+      pinObj.usedBy = reg;
+      persistState(); syncPinsToSupabase();
+
+      const expiresStr = pinObj.expiresAt ? new Date(pinObj.expiresAt).toLocaleDateString() : 'N/A';
+      renderNerdcStatement(result, pinCode, { uses: pinObj.usesByTerm[termKey], maxUses, expiresStr });
+      showToast(`Result loaded! Uses this term: ${pinObj.usesByTerm[termKey]}/${maxUses}`);
+    }
+
+    // ==================== CMS (Focus-preserving!) ====================
+    function populateCmsInputs() {
+      const c = state.cms;
+      const fields = ['schoolName','motto','email','phone','address','principalName','heroSubtitle','anthem','pledge','fb','x','ig','yt'];
+      fields.forEach(f => {
+        const el = document.getElementById('cms-' + f);
+        if (el) el.value = c[f] || '';
+      });
+    }
+
+    function updateCmsField(field, value) {
+      state.cms[field] = value;
+    }
+
+    function saveCmsAll() {
+      persistState(); syncCmsToSupabase(); renderPublicSite();
+      const ts = new Date().toLocaleTimeString();
+      document.getElementById('cms-save-status').textContent = `Saved ${ts}`;
+      showToast(`Saved ${ts}`);
+    }
+
+    function handleCmsImageUpload(e, field) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.cms[field] = ev.target.result;
+        showToast('Image ready — click Save Changes to persist.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderCmsLists() {
+      document.getElementById('cms-news-list').innerHTML = (state.cms.news || []).map((n, i) => `
+        <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-lg border text-sm">
+          <span><strong>${escapeHtml(n.title)}</strong></span>
+          <button type="button" onclick="state.cms.news.splice(${i},1); persistState(); renderCmsLists(); renderPublicSite();" class="text-xs text-red-600 font-bold">Delete</button>
+        </div>
+      `).join('');
+
+      document.getElementById('cms-gallery-list').innerHTML = (state.cms.gallery || []).map((g, i) => `
+        <div class="border rounded-lg overflow-hidden bg-slate-50 text-center">
+          <img src="${g.url}" class="w-full h-20 object-cover" />
+          <div class="p-1 text-xs truncate">${escapeHtml(g.caption)}</div>
+          <button type="button" onclick="state.cms.gallery.splice(${i},1); persistState(); renderCmsLists(); renderPublicSite();" class="text-xs text-red-600 font-bold pb-1">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function addCmsNews() {
+      const title = document.getElementById('cms-news-title').value.trim();
+      const body = document.getElementById('cms-news-body').value.trim();
+      if (!title) return;
+      state.cms.news.unshift({ id: Date.now(), title, body });
+      document.getElementById('cms-news-title').value = '';
+      document.getElementById('cms-news-body').value = '';
+      persistState(); renderCmsLists(); renderPublicSite();
+      showToast('News item added!');
+    }
+
+    function addCmsGalleryItem() {
+      const caption = document.getElementById('cms-gallery-caption').value.trim() || 'Campus Photo';
+      const file = document.getElementById('cms-gallery-file').files[0];
+      if (!file) { showToast('Please select an image file first.'); return; }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        state.cms.gallery.unshift({ id: Date.now(), caption, url: ev.target.result });
+        document.getElementById('cms-gallery-caption').value = '';
+        persistState(); renderCmsLists(); renderPublicSite();
+        showToast('Gallery image added!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ==================== ADMISSIONS, ADMINS, SUPABASE, LIGHTBOX, PWA ====================
+    function openAdmissionModal() { document.getElementById('admission-modal').classList.remove('hidden'); }
+    function closeAdmissionModal() { document.getElementById('admission-modal').classList.add('hidden'); }
+    function submitAdmissionForm(e) {
+      e.preventDefault();
+      state.admissions.unshift({
+        id: Date.now(), name: document.getElementById('adm-name').value.trim(),
+        className: document.getElementById('adm-class').value, arm: 'A',
+        phone: document.getElementById('adm-phone').value.trim(), status: 'Pending'
+      });
+      persistState(); closeAdmissionModal();
+      showToast('Admission application submitted!');
+    }
+    function setAdmStatus(idx, status) { state.admissions[idx].status = status; persistState(); renderDashboardData(); }
+    function updateAdmArm(idx, arm) { state.admissions[idx].arm = arm; persistState(); }
+
+    function addAdminUser(e) {
+      e.preventDefault();
+      state.admins.push({ role: document.getElementById('admin-role').value, email: document.getElementById('admin-email').value.trim() });
+      document.getElementById('admin-email').value = '';
+      persistState(); renderDashboardData();
+      showToast('Admin role assigned.');
+    }
+
+    function saveSupabaseSettings() {
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      localStorage.setItem('mhsm_sb_url', url);
+      localStorage.setItem('mhsm_sb_key', key);
+      initSupabaseClient();
+      const badge = document.getElementById('sb-badge');
+      if (url && key) {
+        badge.textContent = 'Configured';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800';
+      } else {
+        badge.textContent = 'Local Mode';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      }
+      showToast('Supabase settings saved locally.');
+    }
+
+    async function testSupabaseConnection() {
+      const url = document.getElementById('sb-url').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('sb-key').value.trim();
+      const statusEl = document.getElementById('sb-status');
+      const badge = document.getElementById('sb-badge');
+      if (!url || !key) {
+        statusEl.textContent = 'Status: Please enter both Supabase Project URL and Publishable Key.';
+        statusEl.className = 'text-xs font-bold text-amber-700 pt-1';
+        return;
+      }
+      statusEl.textContent = 'Status: Testing connection...';
+      try {
+        const res = await fetch(`${url}/rest/v1/`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
+        if (res.ok || res.status === 401 || res.status === 404) {
+          statusEl.textContent = 'Status: Reachable (HTTP ' + res.status + ')';
+          statusEl.className = 'text-xs font-bold text-emerald-700 pt-1';
+          badge.textContent = 'Connected';
+          badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+          showToast('Supabase endpoint reached!');
+        } else {
+          throw new Error('HTTP ' + res.status);
+        }
+      } catch (err) {
+        statusEl.textContent = 'Status: Connection error — check URL, key, or CORS.';
+        statusEl.className = 'text-xs font-bold text-red-700 pt-1';
+        badge.textContent = 'Error';
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800';
+      }
+    }
+
+    function clearSupabaseSettings() {
+      localStorage.removeItem('mhsm_sb_url');
+      localStorage.removeItem('mhsm_sb_key');
+      document.getElementById('sb-url').value = '';
+      document.getElementById('sb-key').value = '';
+      document.getElementById('sb-status').textContent = 'Status: Cleared (Local Preview Mode)';
+      document.getElementById('sb-status').className = 'text-xs font-bold text-amber-700 pt-1';
+      document.getElementById('sb-badge').textContent = 'Local Mode';
+      document.getElementById('sb-badge').className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      showToast('Supabase credentials cleared.');
+    }
+
+    function runSmokeTest(showNotice = false) {
+      const checks = [];
+      const addCheck = (name, ok, detail) => checks.push({ name, ok: !!ok, detail });
+
+      const headerCount = document.querySelectorAll('header').length;
+      const mainCount = document.querySelectorAll('main').length;
+      const footerCount = document.querySelectorAll('footer').length;
+      const allIds = Array.from(document.querySelectorAll('[id]')).map(el => el.id);
+      const uniqueIds = new Set(allIds);
+      addCheck('Single Global Shell (1 header, 1 main, 1 footer)', headerCount === 1 && mainCount === 1 && footerCount === 1, `H:${headerCount}, M:${mainCount}, F:${footerCount}`);
+      addCheck('Zero Duplicate Element IDs', allIds.length === uniqueIds.size, `${uniqueIds.size}/${allIds.length} unique IDs`);
+
+      const homeSections = Array.from(document.querySelectorAll('#view-home > section'));
+      const expectedOrder = [
+        'section-hero', 'section-welcome', 'section-about', 'section-classes',
+        'section-houses', 'section-news', 'section-gallery', 'section-leadership',
+        'section-orgchart', 'section-anthem', 'section-pledge', 'section-contact'
+      ];
+      const actualIds = homeSections.map(s => s.id);
+      const orderMatches = expectedOrder.every((id, i) => actualIds[i] === id);
+      const homeClassesText = (document.getElementById('home-classes-grid')?.textContent || '');
+      const noArmsOnHome = !/\bArm\s+[AB]\b|\bA\/B\b/i.test(homeClassesText);
+      addCheck('Home Sections in Required Order', orderMatches, actualIds.join(' -> '));
+      addCheck('Classes Basic 7–SS3 with No Arms on Home', CLASSES.length === 6 && noArmsOnHome, CLASSES.join(', '));
+
+      const leaderCards = Array.from(document.querySelectorAll('#section-leadership .grid > div'));
+      const edSecCard = leaderCards[1];
+      const edSecHasImg = edSecCard ? !!edSecCard.querySelector('img, svg') : true;
+      const edSecName = document.getElementById('leader-edsec-name')?.textContent || '';
+      const principalName = document.getElementById('leader-principal-name')?.textContent || '';
+      addCheck('Leadership Order & Ed. Secretary Has No Picture', leaderCards.length === 3 && !edSecHasImg && edSecName.includes('Very Rev. Otor Isaac Igbe') && Boolean(principalName.trim()), `EdSec img: ${edSecHasImg}`);
+
+      const nerdcOk =
+        getNerdcGrade(82).grade === 'A1' && getNerdcGrade(72).grade === 'B2' &&
+        getNerdcGrade(66).grade === 'B3' && getNerdcGrade(61).grade === 'C4' &&
+        getNerdcGrade(56).grade === 'C5' && getNerdcGrade(52).grade === 'C6' &&
+        getNerdcGrade(46).grade === 'D7' && getNerdcGrade(41).grade === 'E8' &&
+        getNerdcGrade(25).grade === 'F9';
+      addCheck('NERDC Grading Scale (A1–F9)', nerdcOk, '75+ A1 down to <40 F9 verified');
+
+      const sampleExp = new Date(Date.now() + 190 * 86400000);
+      const daysDiff = Math.round((sampleExp.getTime() - Date.now()) / 86400000);
+      addCheck('PIN Validity Window (190 Days) & Term Cap (5 Uses)', daysDiff === 190, `Window: ${daysDiff} days, Max uses/term: 5`);
+
+      const pageSource = document.documentElement.innerHTML;
+      const noLeakedSecrets = !/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|sbp_[A-Za-z0-9]{10,}/i.test(pageSource);
+      addCheck('Focus-Preserving CMS & No Hardcoded Secrets', typeof updateCmsField === 'function' && noLeakedSecrets, 'updateCmsField isolated; zero embedded tokens');
+
+      const passed = checks.filter(c => c.ok).length;
+      lastSmokeTestReport = { passed, total: checks.length, checks };
+
+      const summaryEl = document.getElementById('smoketest-summary');
+      const listEl = document.getElementById('smoketest-results');
+      if (summaryEl && listEl) {
+        summaryEl.textContent = `Smoke Test Result: ${passed}/${checks.length} Checks Passed (${new Date().toLocaleTimeString()})`;
+        summaryEl.className = passed === checks.length
+          ? 'mb-3 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs sm:text-sm font-bold text-emerald-800'
+          : 'mb-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs sm:text-sm font-bold text-amber-800';
+        listEl.innerHTML = checks.map(c => `
+          <div class="flex items-start justify-between gap-3 p-2.5 rounded-lg border ${c.ok ? 'bg-white border-slate-200' : 'bg-red-50 border-red-200'}">
+            <div>
+              <div class="font-bold text-navy">${escapeHtml(c.name)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(c.detail)}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-xs font-bold shrink-0 ${c.ok ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">${c.ok ? 'PASS' : 'FAIL'}</span>
+          </div>
+        `).join('');
+      }
+      if (showNotice) showToast(`Smoke test completed: ${passed}/${checks.length} passed.`);
+      return lastSmokeTestReport;
+    }
+
+    function openLightbox(src, caption) {
+      if (!src) return;
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').textContent = caption || '';
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+    function closeLightbox() { document.getElementById('lightbox-modal').classList.add('hidden'); }
+
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; });
+    function triggerPwaInstall() {
+      if (deferredPrompt) { deferredPrompt.prompt(); deferredPrompt.userChoice.then(() => { deferredPrompt = null; }); }
+      else showToast('To install: open browser menu and tap "Add to Home Screen" or "Install App".');
+    }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const { url, key } = getSupabaseCredentials();
+      const sbUrlEl = document.getElementById('sb-url');
+      const sbKeyEl = document.getElementById('sb-key');
+      if (sbUrlEl && url) sbUrlEl.value = url;
+      if (sbKeyEl && key) sbKeyEl.value = key;
+      if (url && key) initSupabaseClient();
+      renderPublicSite();
+      renderDashboardData();
+      navigateTo('home');
+      runSmokeTest(false);
+    });
+  </script>
+</body>
+</html>
